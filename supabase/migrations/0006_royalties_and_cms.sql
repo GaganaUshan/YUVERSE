@@ -46,7 +46,7 @@ BEGIN
   WHERE book_id = p_book_id AND status = 'active';
 
   IF v_total_pct <> 100.00 THEN
-    RAISE EXCEPTION 'Active author royalty shares for book % must total 100.00%% (currently %%)', p_book_id, v_total_pct;
+    RAISE EXCEPTION 'Active author royalty shares for book % must total 100.00 percent (currently % percent)', p_book_id, v_total_pct;
   END IF;
 
   IF v_distinct_platform_pcts > 1 THEN
