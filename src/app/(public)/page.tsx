@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { OrbitalButton } from "@/components/ui/OrbitalButton";
+import { Reveal } from "@/components/ui/Reveal";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { BookCard } from "@/components/books/BookCard";
@@ -119,57 +120,61 @@ export default async function HomePage() {
       {/* 2. EDITORIAL "WHO WE ARE" SPLIT (Clean Asymmetric Typography, Zero Heavy Boxes) */}
       {isEnabled("about_house") && (
         <section className={`container ${styles.section}`}>
-          <div className={styles.editorialSplit}>
-            <div>
-              <h2 className={styles.sectionTitleGold}>
-                {getSection("about_house")?.title ?? "WHO WE ARE"}
-              </h2>
-            </div>
-            <div className={styles.editorialProse}>
-              <p className={styles.bodyCopy}>
-                Yuverse is an independent digital publishing house devoted to imaginative,
-                celestial, and speculative literature. Our editorial line is placed under the sign
-                of world-building—where every edition is treated as a collector&apos;s artifact.
-              </p>
-              <p className={styles.bodyCopy}>
-                Paired with spoiler-safe character encyclopedias, independent five-chapter previews,
-                and a serene online reading sanctuary, Yuverse connects Sri Lankan and international
-                authors directly with readers in both LKR and USD.
-              </p>
+          <Reveal>
+            <div className={styles.editorialSplit}>
               <div>
-                <Button href="/about" variant="orbital" size="sm">
-                  Our Manifesto <ArrowRight size={14} />
-                </Button>
+                <h2 className={styles.sectionTitleGold}>
+                  {getSection("about_house")?.title ?? "WHO WE ARE"}
+                </h2>
+              </div>
+              <div className={styles.editorialProse}>
+                <p className={styles.bodyCopy}>
+                  Yuverse is an independent digital publishing house devoted to imaginative,
+                  celestial, and speculative literature. Our editorial line is placed under the sign
+                  of world-building—where every edition is treated as a collector&apos;s artifact.
+                </p>
+                <p className={styles.bodyCopy}>
+                  Paired with spoiler-safe character encyclopedias, independent five-chapter previews,
+                  and a serene online reading sanctuary, Yuverse connects Sri Lankan and international
+                  authors directly with readers in both LKR and USD.
+                </p>
+                <div>
+                  <Button href="/about" variant="orbital" size="sm">
+                    Our Manifesto <ArrowRight size={14} />
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
+          </Reveal>
         </section>
       )}
 
       {/* 3. DUAL-ROW EDITORIAL SERIF GENRE STRIP */}
       {isEnabled("genres_strip") && (
-        <section className={styles.genreMarqueeWrap} aria-label="Explore Literary Genres">
-          <div className={styles.genreRow}>
-            {row1Genres.map((genre, idx) => (
-              <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
-                <span>{genre.name}</span>
-                {idx < row1Genres.length - 1 && (
-                  <span className={styles.genreStar} aria-hidden="true">✦</span>
-                )}
-              </Link>
-            ))}
-          </div>
-          <div className={styles.genreRow}>
-            {row2Genres.map((genre, idx) => (
-              <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
-                <span>{genre.name}</span>
-                {idx < row2Genres.length - 1 && (
-                  <span className={styles.genreStar} aria-hidden="true">✦</span>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
+        <Reveal delayMs={80}>
+          <section className={styles.genreMarqueeWrap} aria-label="Explore Literary Genres">
+            <div className={styles.genreRow}>
+              {row1Genres.map((genre, idx) => (
+                <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
+                  <span>{genre.name}</span>
+                  {idx < row1Genres.length - 1 && (
+                    <span className={styles.genreStar} aria-hidden="true">✦</span>
+                  )}
+                </Link>
+              ))}
+            </div>
+            <div className={styles.genreRow}>
+              {row2Genres.map((genre, idx) => (
+                <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
+                  <span>{genre.name}</span>
+                  {idx < row2Genres.length - 1 && (
+                    <span className={styles.genreStar} aria-hidden="true">✦</span>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </section>
+        </Reveal>
       )}
 
       {/* 4. NEW RELEASE SPOTLIGHT WITH ROTATING STAMP (Explora ADRIEL Signature) */}
@@ -350,46 +355,50 @@ export default async function HomePage() {
       {/* 9. AUTHOR SUBMISSION INVITATION */}
       {isEnabled("author_invitation") && (
         <section className={`container ${styles.section}`}>
-          <Card variant="translucent" padding="lg">
-            <div className={styles.twoCol} style={{ alignItems: "center" }}>
-              <div>
-                <p className={styles.eyebrow}>✦ For Writers &amp; World-Builders</p>
-                <h2 className={styles.sectionTitle}>
-                  {getSection("author_invitation")?.title ?? "Publish With Yuverse"}
-                </h2>
-                <p className={styles.bodyCopy} style={{ marginTop: "0.75rem" }}>
-                  Join an independent literary house with a private Author Studio, character
-                  encyclopedias, dual-currency LKR &amp; USD distribution, and transparent royalty
-                  statements.
-                </p>
+          <Reveal>
+            <Card variant="translucent" padding="lg">
+              <div className={styles.twoCol} style={{ alignItems: "center" }}>
+                <div>
+                  <p className={styles.eyebrow}>✦ For Writers &amp; World-Builders</p>
+                  <h2 className={styles.sectionTitle}>
+                    {getSection("author_invitation")?.title ?? "Publish With Yuverse"}
+                  </h2>
+                  <p className={styles.bodyCopy} style={{ marginTop: "0.75rem" }}>
+                    Join an independent literary house with a private Author Studio, character
+                    encyclopedias, dual-currency LKR &amp; USD distribution, and transparent royalty
+                    statements.
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                  <Button href="/submissions" variant="primary" size="lg">
+                    Submit a Manuscript <ArrowRight size={16} />
+                  </Button>
+                  <Button href="/contact" variant="outline" size="lg">
+                    Contact Editorial
+                  </Button>
+                </div>
               </div>
-              <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <Button href="/submissions" variant="primary" size="lg">
-                  Submit a Manuscript <ArrowRight size={16} />
-                </Button>
-                <Button href="/contact" variant="outline" size="lg">
-                  Contact Editorial
-                </Button>
-              </div>
-            </div>
-          </Card>
+            </Card>
+          </Reveal>
         </section>
       )}
 
       {/* 10. NEWSLETTER SUBSCRIPTION */}
       {isEnabled("newsletter") && (
         <section className={styles.sectionAlt}>
-          <div className={`container ${styles.newsletterBox}`}>
-            <p className={styles.eyebrow}>✦ Dispatches From the Astral Archive</p>
-            <h2 className={styles.sectionTitle}>
-              {getSection("newsletter")?.title ?? "Join the Literary Circle"}
-            </h2>
-            <p className={styles.bodyCopy}>
-              {getSection("newsletter")?.subtitle ??
-                "Receive new release announcements, free preview chapters, and author letters."}
-            </p>
-            <NewsletterForm />
-          </div>
+          <Reveal delayMs={60}>
+            <div className={`container ${styles.newsletterBox}`}>
+              <p className={styles.eyebrow}>✦ Dispatches From the Astral Archive</p>
+              <h2 className={styles.sectionTitle}>
+                {getSection("newsletter")?.title ?? "Join the Literary Circle"}
+              </h2>
+              <p className={styles.bodyCopy}>
+                {getSection("newsletter")?.subtitle ??
+                  "Receive new release announcements, free preview chapters, and author letters."}
+              </p>
+              <NewsletterForm />
+            </div>
+          </Reveal>
         </section>
       )}
     </div>

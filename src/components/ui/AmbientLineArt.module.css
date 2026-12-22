@@ -1,0 +1,47 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  color: #8c7648;
+}
+
+.astrolabeTop {
+  position: absolute;
+  top: -140px;
+  right: -130px;
+  width: min(680px, 78vw);
+  height: auto;
+  opacity: 0.085;
+  animation: orbitSlow 110s linear infinite;
+}
+
+.archBottom {
+  position: absolute;
+  bottom: -160px;
+  left: -120px;
+  width: min(560px, 72vw);
+  height: auto;
+  opacity: 0.065;
+  animation: breatheDrift 22s ease-in-out infinite;
+}
+
+@keyframes orbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes breatheDrift {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}

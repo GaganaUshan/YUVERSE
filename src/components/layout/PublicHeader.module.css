@@ -24,14 +24,33 @@
 }
 
 .navLink {
+  position: relative;
   font-size: var(--text-sm);
   color: var(--text-secondary);
   letter-spacing: 0.02em;
+  padding-block: 4px;
   transition: color var(--transition-fast);
+}
+
+.navLink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent-gold);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 320ms var(--ease-editorial);
 }
 
 .navLink:hover {
   color: var(--text-primary);
+}
+
+.navLink:hover::after {
+  transform: scaleX(1);
 }
 
 .actions {

@@ -157,7 +157,8 @@
   border-radius: 120px 120px 12px 12px;
   overflow: hidden;
   border: 1px solid var(--border-default);
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
@@ -166,7 +167,18 @@
   text-align: center;
   padding: var(--space-4);
   text-decoration: none;
+  animation: gentleFloat 7s ease-in-out infinite;
   transition: transform var(--transition-base), border-color var(--transition-base);
+}
+
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
 }
 
 .miniArch:hover {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/Toast";
+import { AmbientLineArt } from "@/components/ui/AmbientLineArt";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <AmbientLineArt />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

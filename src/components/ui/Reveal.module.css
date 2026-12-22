@@ -1,0 +1,16 @@
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(2px);
+  transition:
+    opacity 680ms var(--ease-editorial),
+    transform 760ms var(--ease-editorial),
+    filter 680ms var(--ease-editorial);
+  will-change: opacity, transform;
+}
+
+.visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}

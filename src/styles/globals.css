@@ -21,10 +21,9 @@ body {
   line-height: 1.65;
   color: var(--text-primary);
   background-color: var(--bg-primary);
-  /* Subtle warm two-tone editorial paper split reminiscent of fine print spreads */
-  background-image: linear-gradient(90deg, #faf8f4 0%, #faf8f4 46%, #f4f1eb 46%, #f4f1eb 100%);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
 h1,
@@ -99,9 +98,34 @@ img {
   border: 0;
 }
 
-@media (max-width: 768px) {
-  body {
-    background-image: none;
+/* Smooth, serene page-wise entrance animation */
+.page-transition {
+  position: relative;
+  z-index: 1;
+  animation: pageCalmEnter 540ms var(--ease-editorial) both;
+}
+
+@keyframes pageCalmEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
