@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button } from "@/components/ui/Button";
-import { getCurrentUserContext, isAdmin } from "@/lib/permissions/rbac";
+import { getCurrentUserContext, hasRole, isAdmin } from "@/lib/permissions/rbac";
 import { signOutAction } from "@/services/auth/actions";
 import styles from "./PublicHeader.module.css";
 
@@ -17,6 +17,7 @@ const PUBLIC_NAV = [
 export async function PublicHeader() {
   const user = await getCurrentUserContext();
   const userIsAdmin = isAdmin(user);
+  const userIsAuthor = hasRole(user, "author");
 
   return (
     <header className={styles.header}>
@@ -37,6 +38,11 @@ export async function PublicHeader() {
               <Button href="/reader/library" variant="ghost" size="sm">
                 My Library
               </Button>
+              {userIsAuthor && (
+                <Button href="/author/dashboard" variant="ghost" size="sm">
+                  Author Studio
+                </Button>
+              )}
               {userIsAdmin && (
                 <Button href="/admin/dashboard" variant="outline" size="sm">
                   Admin CMS
