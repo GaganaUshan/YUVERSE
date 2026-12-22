@@ -1,0 +1,447 @@
+.stageShell {
+  width: 100%;
+  max-width: 1360px;
+  margin: var(--space-8) auto var(--space-16);
+  padding-inline: var(--space-6);
+}
+
+.splitCanvas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38% 62%;
+  min-height: 680px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--accent-gold-border);
+  box-shadow: var(--shadow-lg);
+  background: var(--bg-secondary);
+}
+
+/* Left Atmospheric Panel */
+.leftPanel {
+  position: relative;
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(circle at 30% 22%, rgba(215, 189, 121, 0.28), transparent 52%),
+    radial-gradient(circle at 70% 82%, rgba(120, 68, 178, 0.45), transparent 58%),
+    linear-gradient(155deg, #2d2048 0%, #171029 55%, #110b1f 100%);
+}
+
+/* Bookmark Ribbon Accent (inspired by Moment of Truth reference) */
+.ribbon {
+  position: absolute;
+  top: 0;
+  left: 34px;
+  width: 30px;
+  height: 54px;
+  background: linear-gradient(180deg, #e9d9a9 0%, #c4a154 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  opacity: 0.9;
+}
+
+.leftTop {
+  padding-left: 48px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: rgba(244, 240, 232, 0.8);
+}
+
+.backLink:hover {
+  color: var(--accent-gold-light);
+}
+
+.leftBottom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.availLabel {
+  font-size: 0.74rem;
+  color: rgba(244, 240, 232, 0.72);
+  letter-spacing: 0.06em;
+}
+
+.formatIcons {
+  display: flex;
+  gap: 8px;
+}
+
+.formatBox {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid rgba(244, 240, 232, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-gold-light);
+  background: rgba(16, 13, 27, 0.36);
+}
+
+/* Straddling Hardcover Book Across the Split Seam */
+.straddleBookWrap {
+  position: absolute;
+  left: 38%;
+  top: 50%;
+  transform: translate(-56%, -50%);
+  z-index: 6;
+  width: min(330px, 28vw);
+}
+
+.straddleBook {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px 10px 10px 4px;
+  overflow: hidden;
+  border: 1px solid rgba(215, 189, 121, 0.42);
+  box-shadow:
+    22px 30px 64px rgba(4, 2, 10, 0.82),
+    -6px 10px 28px rgba(4, 2, 10, 0.55);
+  background: linear-gradient(155deg, #251d39 0%, #120d20 100%);
+}
+
+.spineSheen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18px;
+  z-index: 3;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.42) 38%, transparent);
+  pointer-events: none;
+}
+
+.coverImg {
+  object-fit: cover;
+}
+
+.collectorFallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 2.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.filigree {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.fallbackEdition {
+  position: relative;
+  z-index: 2;
+  font-size: 0.65rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.fallbackTitle {
+  position: relative;
+  z-index: 2;
+  margin-top: 0.85rem;
+  font-size: 1.85rem;
+  color: var(--text-primary);
+}
+
+.fallbackAuthor {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-gold-light);
+}
+
+/* Right Velvet Editorial Sheet */
+.rightSheet {
+  position: relative;
+  padding: var(--space-8) var(--space-12) var(--space-10) clamp(4.5rem, 11vw, 10rem);
+  background: linear-gradient(160deg, #1d162d 0%, #151022 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.watermark {
+  position: absolute;
+  right: -20px;
+  bottom: -44px;
+  font-family: var(--font-serif);
+  font-size: clamp(7rem, 14vw, 13rem);
+  font-style: italic;
+  font-weight: 600;
+  color: rgba(244, 240, 232, 0.03);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: var(--space-8);
+}
+
+.tabBtn {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0 0 10px;
+  margin-bottom: -17px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.tabBtn:hover {
+  color: var(--text-primary);
+}
+
+.tabActive {
+  color: var(--accent-gold-light);
+  border-bottom-color: var(--accent-gold);
+}
+
+.tabContent {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.yearAndAuthor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.76rem;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+}
+
+.authorLink {
+  color: var(--accent-gold);
+}
+
+.authorLink:hover {
+  text-decoration: underline;
+}
+
+.bookTitle {
+  font-size: clamp(2.1rem, 3.8vw, 3.2rem);
+  color: var(--text-primary);
+  line-height: 1.08;
+}
+
+.bookSubtitle {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--text-secondary);
+}
+
+.ratingRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 3px;
+  color: var(--accent-gold);
+}
+
+.ratingText {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.synopsis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.8;
+  max-width: 580px;
+}
+
+.inlineMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.goldInlineLink {
+  color: var(--accent-gold-light);
+  text-decoration: underline;
+}
+
+.previewLinkRow {
+  margin-top: var(--space-2);
+}
+
+.previewInlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--accent-gold);
+}
+
+.previewInlineLink:hover {
+  color: var(--accent-gold-light);
+}
+
+.commerceRow {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tabHeadingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.tabHeading {
+  font-size: 1.75rem;
+  color: var(--accent-gold-light);
+}
+
+.emptyNote {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.reviewStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.reviewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.reviewTitle {
+  font-size: 1.1rem;
+  margin-bottom: 4px;
+}
+
+.reviewBody {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.reviewerName {
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: var(--accent-gold-light);
+}
+
+.charGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.charCard {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgba(16, 13, 27, 0.55);
+  border: 1px solid var(--border-subtle);
+  transition: border-color var(--transition-fast);
+}
+
+.charCard:hover {
+  border-color: var(--accent-gold);
+}
+
+.zodiacTag {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.charName {
+  font-size: 1.25rem;
+  margin-top: 6px;
+  color: var(--text-primary);
+}
+
+.charDesc {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-6);
+}
+
+@media (max-width: 960px) {
+  .splitCanvas {
+    grid-template-columns: 1fr;
+  }
+
+  .leftPanel {
+    min-height: 120px;
+    gap: var(--space-6);
+  }
+
+  .straddleBookWrap {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: min(280px, 75vw);
+    margin: -48px auto var(--space-4);
+  }
+
+  .rightSheet {
+    padding: var(--space-6);
+  }
+}

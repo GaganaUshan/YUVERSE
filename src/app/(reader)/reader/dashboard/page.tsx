@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { AdminPageHeader, StatCard } from "@/components/dashboards/AdminPrimitives";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { ReaderShelfDashboard, type ShelfBookItem } from "@/components/reader/ReaderShelfDashboard";
 import { getCurrentUserContext } from "@/lib/permissions/rbac";
 import { getReaderPortalOverview } from "@/services/reader/queries";
-import styles from "@/components/dashboards/AdminCommon.module.css";
+import { getPublicCatalogue } from "@/services/public/queries";
 
 export const metadata: Metadata = {
   title: "Reader Dashboard",
@@ -12,38 +10,36 @@ export const metadata: Metadata = {
 
 export default async function ReaderDashboardPage() {
   const user = await getCurrentUserContext();
-  const overview = await getReaderPortalOverview(user?.id ?? "");
+  const [overview, catalogue] = await Promise.all([
+    getReaderPortalOverview(user?.id ?? ""),
+    getPublicCatalogue({ pageSize: 12 }),
+  ]);
+
+  type EntRow = {
+    books: { id: string } | null;
+  };
+  const ownedIds = new Set(
+    (overview.entitlements as unknown as EntRow[])
+      .map((e) => e.books?.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+
+  const shelfBooks: ShelfBookItem[] = catalogue.books.map((b) => ({
+    id: b.id,
+    title: b.title,
+    slug: b.slug,
+    authorName: b.authors.map((a) => a.pen_name).join(", ") || "Yuverse Author",
+    synopsis: b.short_description || b.full_synopsis?.slice(0, 220) || "Explore this Yuverse edition.",
+    coverUrl: b.cover_image_url,
+    edition: b.edition,
+    owned: ownedIds.has(b.id),
+  }));
 
   return (
-    <div>
-      <AdminPageHeader
-        eyebrow="Personal Sanctuary"
-        title="Reader Dashboard"
-        subtitle="Resume your current chapter, access purchased PDF/EPUB editions, and manage bookmarks."
-        action={
-          <Button href="/catalogue" variant="primary" size="sm">
-            Explore Bookstore
-          </Button>
-        }
-      />
-
-      <div className={styles.statsGrid}>
-        <StatCard label="Owned Editions" value={overview.entitlements.length} accent />
-        <StatCard label="In Progress" value={overview.progressList.length} />
-        <StatCard label="Saved Bookmarks" value={overview.bookmarks.length} />
-        <StatCard label="Total Orders" value={overview.orders.length} />
-      </div>
-
-      <Card variant="translucent" padding="lg">
-        <h2 className={styles.sectionTitle}>Featured Free Preview</h2>
-        <p className={styles.mutedCell} style={{ marginBottom: "1rem" }}>
-          Start reading up to 5 free preview chapters of our flagship release right in the Yuverse
-          online reader.
-        </p>
-        <Button href="/read/the-college-of-zodiac-book-1" variant="primary">
-          Open The College of Zodiac – Book I
-        </Button>
-      </Card>
-    </div>
+    <ReaderShelfDashboard
+      books={shelfBooks}
+      ownedCount={overview.entitlements.length}
+      bookmarkCount={overview.bookmarks.length}
+    />
   );
 }

@@ -1,0 +1,169 @@
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  background: var(--bg-primary);
+}
+
+/* Slim Editorial Icon Rail (inspired by "Keep the story going" reference) */
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-5) 0;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-subtle);
+  z-index: 40;
+}
+
+.railNav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.railLink {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.railLink:hover {
+  color: var(--text-primary);
+  background: rgba(244, 240, 232, 0.06);
+}
+
+.railLinkActive {
+  background: var(--accent-gold);
+  color: var(--text-on-gold);
+  box-shadow: var(--shadow-gold);
+}
+
+.railLinkActive:hover {
+  background: var(--accent-gold-light);
+  color: var(--text-on-gold);
+}
+
+.mainWrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topBar {
+  height: 76px;
+  padding-inline: var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(16, 13, 27, 0.72);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.searchForm {
+  flex: 1;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+
+.searchInput {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--text-muted);
+}
+
+.userArea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.avatarPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.avatarDot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2d2346, #181129);
+  border: 1px solid var(--accent-gold-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  color: var(--accent-gold-light);
+}
+
+.content {
+  padding: var(--space-8) var(--space-10);
+  max-width: 1320px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+@media (max-width: 768px) {
+  .layout {
+    grid-template-columns: 1fr;
+    padding-bottom: 68px;
+  }
+
+  .rail {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: 64px;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0 var(--space-2);
+    border-right: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .railBrand,
+  .railBottom {
+    display: none;
+  }
+
+  .railNav {
+    flex-direction: row;
+    gap: var(--space-1);
+    overflow-x: auto;
+  }
+
+  .topBar {
+    padding-inline: var(--space-4);
+  }
+
+  .content {
+    padding: var(--space-5);
+  }
+}
