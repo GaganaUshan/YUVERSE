@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { CheckCircle2, Lock, Save, Send } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
+import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
@@ -280,18 +281,15 @@ export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }
 
         {step === 3 && (
           <div className={styles.sectionStack}>
-            <Input
+            <CloudinaryImageField
               id="wiz-cover"
-              label="Cover Artwork URL (Cloudinary)"
-              placeholder="https://res.cloudinary.com/..."
+              name="coverImageUrl"
+              label="Book Cover Artwork"
+              folder="yuverse/covers"
+              aspect="book"
               value={form.coverImageUrl}
-              onChange={(e) => setForm((f) => ({ ...f, coverImageUrl: e.target.value }))}
+              onChange={(url) => setForm((f) => ({ ...f, coverImageUrl: url }))}
             />
-            <div>
-              <Button href="/author/media" variant="outline" size="sm">
-                Open Signed Cloudinary Media Library
-              </Button>
-            </div>
           </div>
         )}
 

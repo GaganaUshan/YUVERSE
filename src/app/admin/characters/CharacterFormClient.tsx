@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { upsertCharacterAction } from "@/services/cms/actions";
 import { Card } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Input";
+import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
 import { Button } from "@/components/ui/Button";
 import { slugify } from "@/lib/utils/format";
 import styles from "@/components/dashboards/AdminCommon.module.css";
@@ -80,6 +81,15 @@ export function CharacterFormClient({
         <Input id="char-zodiac" name="zodiacSign" label="Zodiac Sign" placeholder="Leo / Scorpio" />
         <Input id="char-element" name="element" label="Element" placeholder="Fire / Water / Air / Earth" />
         <Input id="char-order" name="displayOrder" type="number" label="Display Order" defaultValue="1" />
+        <div className={styles.fullSpan}>
+          <CloudinaryImageField
+            id="char-portrait"
+            name="portraitUrl"
+            label="Character Portrait"
+            folder="yuverse/characters"
+            aspect="square"
+          />
+        </div>
         <div className={styles.fullSpan}>
           <Input id="char-powers" name="powers" label="Powers & Abilities" />
         </div>

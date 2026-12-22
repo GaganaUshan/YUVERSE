@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { upsertUniverseAction } from "@/services/cms/actions";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
+import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
 import { Button } from "@/components/ui/Button";
 import { slugify } from "@/lib/utils/format";
 import styles from "@/components/dashboards/AdminCommon.module.css";
@@ -45,7 +46,13 @@ export function UniverseFormClient() {
           <Input id="uni-tagline" name="tagline" label="Tagline" placeholder="Twelve Houses. Four Elements." />
         </div>
         <div className={styles.fullSpan}>
-          <Input id="uni-banner" name="bannerUrl" label="Banner Image URL (Cloudinary)" />
+          <CloudinaryImageField
+            id="uni-banner"
+            name="bannerUrl"
+            label="Universe Banner Artwork"
+            folder="yuverse/banners"
+            aspect="banner"
+          />
         </div>
         <div className={styles.fullSpan}>
           <Textarea id="uni-desc" name="description" label="Lore & Description" />

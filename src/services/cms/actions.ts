@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { assertServerPermission } from "@/lib/permissions/rbac";
+import { destroyCloudinaryAssetByUrl } from "@/lib/cloudinary/sign";
 import { recordAuditLog } from "@/lib/utils/audit";
 import {
   authorFormSchema,
@@ -86,8 +87,18 @@ export async function upsertBookAction(
 
   let bookId = parsed.data.id;
   if (bookId) {
+    const { data: prevBook } = await supabase
+      .from("books")
+      .select("cover_image_url")
+      .eq("id", bookId)
+      .maybeSingle();
+
     const { error } = await supabase.from("books").update(payload).eq("id", bookId);
     if (error) return { success: false, message: error.message };
+
+    if (prevBook?.cover_image_url && prevBook.cover_image_url !== payload.cover_image_url) {
+      await destroyCloudinaryAssetByUrl(prevBook.cover_image_url);
+    }
   } else {
     const { data, error } = await supabase
       .from("books")

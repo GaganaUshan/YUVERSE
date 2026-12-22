@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { updateAuthorProfileAction } from "@/services/author/actions";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
+import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
 import { Button } from "@/components/ui/Button";
 import styles from "@/components/dashboards/AdminCommon.module.css";
 
@@ -31,8 +32,17 @@ export function AuthorProfileForm({
       <form action={formAction} className={styles.formGrid}>
         <Input id="ap-pen" name="penName" label="Pen Name" defaultValue={defaults.penName} required />
         <Input id="ap-country" name="country" label="Country" defaultValue={defaults.country} />
-        <Input id="ap-portrait" name="portraitUrl" label="Portrait URL (Cloudinary)" defaultValue={defaults.portraitUrl} />
         <Input id="ap-web" name="websiteUrl" label="Website URL" defaultValue={defaults.websiteUrl} />
+        <div className={styles.fullSpan}>
+          <CloudinaryImageField
+            id="ap-portrait"
+            name="portraitUrl"
+            label="Author Portrait"
+            folder="yuverse/authors"
+            aspect="square"
+            defaultValue={defaults.portraitUrl}
+          />
+        </div>
         <div className={styles.fullSpan}>
           <Textarea id="ap-short" name="shortBio" label="Short Bio" defaultValue={defaults.shortBio} />
         </div>

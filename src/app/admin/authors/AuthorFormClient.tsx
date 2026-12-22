@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { upsertAuthorAction } from "@/services/cms/actions";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
+import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
 import { Button } from "@/components/ui/Button";
 import { slugify } from "@/lib/utils/format";
 import styles from "@/components/dashboards/AdminCommon.module.css";
@@ -44,12 +45,15 @@ export function AuthorFormClient() {
           error={state?.fieldErrors?.slug?.[0]}
         />
         <Input id="author-country" name="country" label="Country" placeholder="Sri Lanka" />
-        <Input
-          id="author-portrait"
-          name="portraitUrl"
-          label="Portrait URL (Cloudinary)"
-          placeholder="https://res.cloudinary.com/..."
-        />
+        <div className={styles.fullSpan}>
+          <CloudinaryImageField
+            id="author-portrait"
+            name="portraitUrl"
+            label="Author Portrait"
+            folder="yuverse/authors"
+            aspect="square"
+          />
+        </div>
         <div className={styles.fullSpan}>
           <Textarea id="author-short-bio" name="shortBio" label="Short Bio" />
         </div>

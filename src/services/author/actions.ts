@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { getCurrentUserContext, hasAnyRole } from "@/lib/permissions/rbac";
+import { destroyCloudinaryAssetByUrl } from "@/lib/cloudinary/sign";
 import { authorDraftBookSchema, authorProfileUpdateSchema } from "@/lib/validation/author";
 import type { ActionResult } from "@/types/domain";
 
@@ -156,19 +157,30 @@ export async function updateAuthorProfileAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  const { data: prevAuthor } = await supabase
+    .from("authors")
+    .select("portrait_url")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  const nextPortrait = parsed.data.portraitUrl || null;
   const { error } = await supabase
     .from("authors")
     .update({
       pen_name: parsed.data.penName,
       short_bio: parsed.data.shortBio || null,
       full_bio: parsed.data.fullBio || null,
-      portrait_url: parsed.data.portraitUrl || null,
+      portrait_url: nextPortrait,
       country: parsed.data.country || null,
       website_url: parsed.data.websiteUrl || null,
     })
     .eq("profile_id", user.id);
 
   if (error) return { success: false, message: error.message };
+
+  if (prevAuthor?.portrait_url && prevAuthor.portrait_url !== nextPortrait) {
+    await destroyCloudinaryAssetByUrl(prevAuthor.portrait_url);
+  }
 
   revalidatePath("/author/profile");
   return { success: true, message: "Author profile updated." };

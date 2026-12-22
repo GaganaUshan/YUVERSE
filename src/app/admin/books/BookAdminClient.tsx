@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { upsertBookAction, reviewBookStatusAction } from "@/services/cms/actions";
 import { Card } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Input";
+import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
 import { Button } from "@/components/ui/Button";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Modal";
@@ -188,13 +189,16 @@ export function BookAdminClient({
               ...universes.map((u) => ({ value: u.id, label: u.label })),
             ]}
           />
-          <Input
-            id="book-cover"
-            name="coverImageUrl"
-            label="Cover Image URL (Cloudinary)"
-            placeholder="https://res.cloudinary.com/..."
-            error={state?.fieldErrors?.coverImageUrl?.[0]}
-          />
+          <div className={styles.fullSpan}>
+            <CloudinaryImageField
+              id="book-cover"
+              name="coverImageUrl"
+              label="Book Cover Artwork"
+              folder="yuverse/covers"
+              aspect="book"
+              error={state?.fieldErrors?.coverImageUrl?.[0]}
+            />
+          </div>
           <Input
             id="book-lkr"
             name="priceLkr"
