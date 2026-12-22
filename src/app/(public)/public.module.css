@@ -1,0 +1,230 @@
+.section {
+  padding-block: var(--space-16);
+}
+
+.sectionAlt {
+  padding-block: var(--space-16);
+  background: rgba(25, 20, 38, 0.45);
+  border-block: 1px solid var(--border-subtle);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+}
+
+.eyebrow {
+  font-size: var(--text-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  margin-bottom: var(--space-2);
+}
+
+.sectionTitle {
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  color: var(--text-primary);
+}
+
+.sectionSubtitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  max-width: 580px;
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: var(--space-12);
+  padding-block: var(--space-20);
+}
+
+.heroTitle {
+  font-size: var(--text-5xl);
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+}
+
+.goldText {
+  color: var(--accent-gold);
+}
+
+.heroLead {
+  margin-top: var(--space-6);
+  max-width: 540px;
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+}
+
+.heroCtas {
+  margin-top: var(--space-8);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* Genre Editorial Strip */
+.genreBand {
+  border-block: 1px solid var(--border-subtle);
+  background: rgba(25, 20, 38, 0.62);
+  padding-block: var(--space-6);
+}
+
+.genreTrack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-6);
+  padding-inline: var(--space-6);
+}
+
+.genreLink {
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.genreLink:hover {
+  color: var(--accent-gold-light);
+}
+
+.genreStar {
+  color: var(--accent-gold);
+  font-size: 0.9rem;
+}
+
+/* Grids */
+.bookGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--space-8);
+}
+
+.cardGrid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-6);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.bookDetailGrid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.authorRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.avatarCircle {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #2b2140, #161124);
+  border: 1px solid var(--accent-gold-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  color: var(--accent-gold-light);
+  overflow: hidden;
+}
+
+.filterBar {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr) auto;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.filterInput {
+  height: 44px;
+  padding: 0 var(--space-4);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.bodyCopy {
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+  line-height: 1.78;
+}
+
+.metaSpecList {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-4);
+}
+
+.newsletterBox {
+  text-align: center;
+  max-width: 660px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.prose {
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.prose h2 {
+  margin-top: var(--space-4);
+  font-size: var(--text-2xl);
+  color: var(--accent-gold-light);
+}
+
+@media (max-width: 960px) {
+  .hero,
+  .twoCol,
+  .bookDetailGrid,
+  .filterBar {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding-block: var(--space-12);
+  }
+}

@@ -1,0 +1,110 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  group: true;
+}
+
+.coverWrap {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--accent-gold-border);
+  box-shadow: var(--shadow-md);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+.card:hover .coverWrap {
+  transform: translateY(-6px);
+  border-color: var(--accent-gold);
+  box-shadow: var(--shadow-lg), var(--shadow-gold);
+}
+
+.coverImg {
+  object-fit: cover;
+}
+
+.coverFallback {
+  width: 100%;
+  height: 100%;
+  padding: var(--space-6);
+  background:
+    radial-gradient(circle at 50% 28%, rgba(215, 189, 121, 0.2), transparent 55%),
+    radial-gradient(circle at 25% 78%, rgba(114, 72, 168, 0.34), transparent 58%),
+    linear-gradient(160deg, #211a30 0%, #100d1b 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.sparkle {
+  color: var(--accent-gold);
+  font-size: 1.25rem;
+  margin-bottom: var(--space-3);
+}
+
+.fallbackEdition {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-gold-light);
+  margin-bottom: var(--space-3);
+}
+
+.fallbackTitle {
+  font-size: 1.45rem;
+  color: var(--text-primary);
+}
+
+.fallbackAuthor {
+  margin-top: var(--space-4);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.featuredTag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+  transition: color var(--transition-fast);
+}
+
+.card:hover .title {
+  color: var(--accent-gold-light);
+}
+
+.author {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+}
+
+.priceRow {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--accent-gold);
+  font-weight: 500;
+}
+
+.dot {
+  opacity: 0.5;
+}
