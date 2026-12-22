@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, ShoppingBag, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Sparkles, Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { BookCard } from "@/components/books/BookCard";
+import { PurchaseBookPanel } from "@/components/books/PurchaseBookPanel";
 import { getPublicBookBySlug } from "@/services/public/queries";
 import { formatCurrency } from "@/lib/utils/format";
 import styles from "../../public.module.css";
@@ -179,12 +180,15 @@ export default async function BookDetailPage({
                 {book.priceUsd !== null ? formatCurrency(book.priceUsd, "USD") : "—"}
               </p>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-              <Button href={`/read/${book.slug}`} variant="primary">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+              <PurchaseBookPanel
+                bookId={book.id}
+                bookSlug={book.slug}
+                priceLkr={book.priceLkr}
+                priceUsd={book.priceUsd}
+              />
+              <Button href={`/read/${book.slug}`} variant="outline">
                 <BookOpen size={16} /> Read Free Preview
-              </Button>
-              <Button href={`/login?redirect=/books/${book.slug}`} variant="outline">
-                <ShoppingBag size={16} /> Purchase Edition
               </Button>
               <Button href={`/books/${book.slug}/characters`} variant="secondary">
                 <Sparkles size={15} /> Characters ({characters.length})
