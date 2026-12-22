@@ -4,7 +4,7 @@
 
 .sectionAlt {
   padding-block: var(--space-20);
-  background: linear-gradient(180deg, rgba(25, 20, 38, 0.36) 0%, rgba(16, 13, 27, 0.72) 100%);
+  background: rgba(255, 255, 255, 0.65);
   border-block: 1px solid var(--border-subtle);
 }
 
@@ -64,8 +64,8 @@
   width: min(1100px, 120vw);
   height: 760px;
   background:
-    radial-gradient(ellipse at 52% 45%, rgba(110, 74, 178, 0.28) 0%, transparent 56%),
-    radial-gradient(ellipse at 72% 30%, rgba(215, 189, 121, 0.1) 0%, transparent 42%);
+    radial-gradient(ellipse at 56% 45%, rgba(181, 141, 61, 0.1) 0%, transparent 56%),
+    radial-gradient(ellipse at 25% 28%, rgba(217, 107, 107, 0.06) 0%, transparent 44%);
   pointer-events: none;
   z-index: 0;
 }
@@ -124,10 +124,8 @@
   aspect-ratio: 3 / 4;
   border-radius: 260px 260px 10px 10px;
   overflow: hidden;
-  border: 1px solid rgba(215, 189, 121, 0.34);
-  box-shadow:
-    0 28px 70px rgba(4, 2, 10, 0.72),
-    0 0 60px rgba(124, 88, 196, 0.28);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-lg);
   background: var(--bg-surface);
 }
 
@@ -135,7 +133,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 58%, rgba(16, 13, 27, 0.58) 100%);
+  background: linear-gradient(180deg, transparent 70%, rgba(26, 27, 32, 0.18) 100%);
   pointer-events: none;
 }
 
@@ -158,12 +156,9 @@
   aspect-ratio: 3 / 3.8;
   border-radius: 120px 120px 12px 12px;
   overflow: hidden;
-  border: 1px solid rgba(215, 189, 121, 0.42);
-  background:
-    radial-gradient(circle at 50% 32%, rgba(215, 189, 121, 0.24), transparent 58%),
-    radial-gradient(circle at 40% 80%, rgba(114, 72, 168, 0.44), transparent 62%),
-    linear-gradient(160deg, #251d3a 0%, #100d1b 100%);
-  box-shadow: var(--shadow-lg), var(--shadow-gold);
+  border: 1px solid var(--border-default);
+  background: #ffffff;
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -181,7 +176,7 @@
 
 .miniArchLabel {
   font-size: 0.62rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--accent-gold);
   margin-top: var(--space-2);
@@ -195,7 +190,7 @@
   line-height: 1.25;
 }
 
-/* Floating Antique-Gold 4-Point Stars (Explora Hero Signature) */
+/* Floating Antique-Gold 4-Point Stars */
 .starCluster {
   position: absolute;
   top: 16%;
@@ -209,7 +204,7 @@
   position: absolute;
   left: 8px;
   top: 28px;
-  color: #f0dfa8;
+  color: var(--accent-gold);
   animation: twinkle 4.2s ease-in-out infinite;
 }
 
@@ -225,7 +220,7 @@
   position: absolute;
   right: 18px;
   bottom: 8px;
-  color: #e9d9a9;
+  color: var(--accent-gold);
   animation: twinkle 5s ease-in-out infinite 0.5s;
 }
 
@@ -247,7 +242,7 @@
 .genreMarqueeWrap {
   padding-block: var(--space-12);
   border-block: 1px solid var(--border-subtle);
-  background: rgba(18, 14, 30, 0.58);
+  background: #ffffff;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -269,7 +264,7 @@
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(244, 240, 232, 0.92);
+  color: var(--text-primary);
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
@@ -278,7 +273,7 @@
 }
 
 .genreLink:hover {
-  color: var(--accent-gold-light);
+  color: var(--accent-gold);
 }
 
 .genreStar {
@@ -374,15 +369,15 @@
   height: 82px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: linear-gradient(145deg, #2b2140, #161124);
+  background: var(--bg-secondary);
   border: 1px solid var(--accent-gold-border);
-  box-shadow: var(--shadow-gold);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-serif);
   font-size: 1.85rem;
-  color: var(--accent-gold-light);
+  color: var(--accent-gold);
   overflow: hidden;
 }
 

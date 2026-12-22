@@ -68,14 +68,16 @@
 }
 
 .navLink:hover {
-  background: rgba(244, 240, 232, 0.05);
+  background: rgba(26, 27, 32, 0.045);
   color: var(--text-primary);
 }
 
 .navLinkActive {
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold-light);
-  border: 1px solid var(--accent-gold-border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-sm);
 }
 
 .sidebarFooter {
@@ -118,7 +120,7 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(16, 13, 27, 0.72);
+  background: rgba(250, 248, 244, 0.88);
   backdrop-filter: blur(12px);
   position: sticky;
   top: 0;

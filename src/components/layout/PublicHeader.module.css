@@ -5,8 +5,8 @@
   height: var(--header-height);
   display: flex;
   align-items: center;
-  background: rgba(16, 13, 27, 0.84);
-  backdrop-filter: blur(16px);
+  background: rgba(250, 248, 244, 0.88);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -26,12 +26,12 @@
 .navLink {
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   transition: color var(--transition-fast);
 }
 
 .navLink:hover {
-  color: var(--accent-gold-light);
+  color: var(--text-primary);
 }
 
 .actions {

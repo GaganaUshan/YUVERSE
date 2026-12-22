@@ -1,45 +1,48 @@
 /* =============================================================================
- * Yuverse Design System Tokens
- * Inspired by luxury literary publishing aesthetics (deep midnight purple,
- * dark plum surfaces, antique gold accents, editorial serif typography).
+ * Yuverse Design System Tokens — Minimalist Luxury Literary Edition
+ * Warm alabaster paper canvas, pure white editorial sheets, deep charcoal ink,
+ * antique gold crown accents, and book-adaptive atmospheric color panels.
  * ============================================================================= */
 
 :root {
-  /* Palette — Backgrounds & Surfaces */
-  --bg-primary: #100d1b;
-  --bg-secondary: #191426;
-  --bg-surface: #211a30;
-  --bg-surface-hover: #29213b;
-  --bg-surface-translucent: rgba(33, 26, 48, 0.72);
-  --bg-overlay: rgba(10, 7, 18, 0.78);
+  /* Palette — Warm Paper & Editorial Surfaces */
+  --bg-primary: #faf8f4;
+  --bg-secondary: #f3f0ea;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f7f5f0;
+  --bg-surface-translucent: rgba(255, 255, 255, 0.88);
+  --bg-overlay: rgba(22, 22, 28, 0.42);
 
-  /* Palette — Accents */
-  --accent-gold: #d7bd79;
-  --accent-gold-light: #e9d9a9;
-  --accent-gold-dark: #b39652;
-  --accent-gold-soft: rgba(215, 189, 121, 0.14);
-  --accent-gold-border: rgba(215, 189, 121, 0.28);
+  /* Palette — Accents (Ink, Antique Gold & Editorial Coral) */
+  --accent-ink: #1c1e26;
+  --accent-ink-hover: #2f3340;
+  --accent-gold: #b58d3d;
+  --accent-gold-light: #967229;
+  --accent-gold-dark: #7d5d1e;
+  --accent-gold-soft: rgba(181, 141, 61, 0.11);
+  --accent-gold-border: rgba(181, 141, 61, 0.32);
+  --accent-rose: #d96b6b;
 
-  /* Palette — Typography */
-  --text-primary: #f4f0e8;
-  --text-secondary: #b8b0c4;
-  --text-muted: #857c96;
-  --text-on-gold: #100d1b;
+  /* Palette — Typography (Crisp Editorial Ink) */
+  --text-primary: #1a1b20;
+  --text-secondary: #5a5b64;
+  --text-muted: #8e8f98;
+  --text-on-gold: #ffffff;
 
   /* Palette — Borders */
-  --border-subtle: rgba(244, 240, 232, 0.08);
-  --border-default: rgba(244, 240, 232, 0.14);
-  --border-strong: rgba(215, 189, 121, 0.36);
+  --border-subtle: rgba(26, 27, 32, 0.07);
+  --border-default: rgba(26, 27, 32, 0.13);
+  --border-strong: rgba(26, 27, 32, 0.24);
 
   /* Semantic Status */
-  --status-success: #68c49a;
-  --status-success-bg: rgba(104, 196, 154, 0.14);
-  --status-warning: #e5b769;
-  --status-warning-bg: rgba(229, 183, 105, 0.15);
-  --status-danger: #e27878;
-  --status-danger-bg: rgba(226, 120, 120, 0.15);
-  --status-info: #8aaef0;
-  --status-info-bg: rgba(138, 174, 240, 0.14);
+  --status-success: #247a56;
+  --status-success-bg: rgba(36, 122, 86, 0.1);
+  --status-warning: #a66c1c;
+  --status-warning-bg: rgba(166, 108, 28, 0.11);
+  --status-danger: #c04444;
+  --status-danger-bg: rgba(192, 68, 68, 0.1);
+  --status-info: #345ba8;
+  --status-info-bg: rgba(52, 91, 168, 0.1);
 
   /* Typography */
   --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
@@ -53,7 +56,7 @@
   --text-2xl: 1.75rem;
   --text-3xl: 2.35rem;
   --text-4xl: 3.25rem;
-  --text-5xl: clamp(2.75rem, 5.5vw, 4.5rem);
+  --text-5xl: clamp(2.75rem, 5.2vw, 4.4rem);
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -81,11 +84,11 @@
   --radius-xl: 24px;
   --radius-pill: 9999px;
 
-  /* Shadows */
-  --shadow-sm: 0 4px 16px rgba(4, 2, 10, 0.28);
-  --shadow-md: 0 12px 32px rgba(4, 2, 10, 0.42);
-  --shadow-lg: 0 24px 64px rgba(4, 2, 10, 0.62);
-  --shadow-gold: 0 0 28px rgba(215, 189, 121, 0.16);
+  /* Soft Gallery Shadows */
+  --shadow-sm: 0 2px 12px rgba(26, 27, 32, 0.05);
+  --shadow-md: 0 12px 32px rgba(26, 27, 32, 0.08);
+  --shadow-lg: 0 24px 60px rgba(26, 27, 32, 0.13);
+  --shadow-gold: 0 10px 28px rgba(181, 141, 61, 0.18);
 
   /* Motion */
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);

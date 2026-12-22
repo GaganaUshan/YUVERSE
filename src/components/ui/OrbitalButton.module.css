@@ -8,13 +8,14 @@
 }
 
 .ring {
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
-  border: 1px solid rgba(244, 240, 232, 0.28);
+  border: 1px solid var(--border-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  background: rgba(255, 255, 255, 0.55);
   transition:
     border-color var(--transition-base),
     background-color var(--transition-base),
@@ -24,8 +25,9 @@
 
 .label {
   font-size: 0.78rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--text-primary);
+  font-weight: 500;
   transition: color var(--transition-fast);
 }
 
@@ -34,20 +36,16 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  color: rgba(244, 240, 232, 0.78);
+  color: var(--text-primary);
   display: inline-flex;
   transition: transform var(--transition-base), color var(--transition-fast);
 }
 
 .orbital:hover .ring {
-  border-color: var(--accent-gold);
-  background: rgba(215, 189, 121, 0.08);
-  box-shadow: var(--shadow-gold);
+  border-color: var(--accent-ink);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
   transform: scale(1.04);
-}
-
-.orbital:hover .label {
-  color: var(--accent-gold-light);
 }
 
 .orbital:hover .arrow {

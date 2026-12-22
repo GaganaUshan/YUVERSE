@@ -1,7 +1,7 @@
 .footer {
   margin-top: auto;
   border-top: 1px solid var(--border-subtle);
-  background: rgba(13, 10, 22, 0.94);
+  background: var(--bg-surface);
   padding-top: var(--space-16);
   padding-bottom: var(--space-8);
 }
@@ -24,9 +24,10 @@
 
 .colTitle {
   font-size: var(--text-xs);
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent-gold);
+  font-weight: 600;
   margin-bottom: var(--space-4);
 }
 
@@ -42,7 +43,7 @@
 }
 
 .list a:hover {
-  color: var(--accent-gold-light);
+  color: var(--text-primary);
 }
 
 .bottom {
@@ -57,7 +58,8 @@
 
 .currencies {
   color: var(--accent-gold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  font-weight: 500;
 }
 
 @media (max-width: 860px) {
