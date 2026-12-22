@@ -10,8 +10,8 @@ export const bookFormSchema = z.object({
     .min(2)
     .max(160)
     .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, and hyphens."),
-  shortDescription: z.string().trim().min(10, "Short description is required.").max(500),
-  fullSynopsis: z.string().trim().max(8000).optional().or(z.literal("")),
+  shortDescription: z.string().trim().min(10, "Short description is required.").max(2000),
+  fullSynopsis: z.string().trim().max(20000).optional().or(z.literal("")),
   coverImageUrl: z.string().trim().url("Must be a valid URL.").optional().or(z.literal("")),
   language: z.string().trim().min(2).max(60).default("English"),
   isbn: z.string().trim().max(40).optional().or(z.literal("")),

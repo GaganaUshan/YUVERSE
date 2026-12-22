@@ -10,8 +10,8 @@ export const authorDraftBookSchema = z.object({
     .min(2)
     .max(160)
     .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens."),
-  shortDescription: z.string().trim().max(500).optional().or(z.literal("")),
-  fullSynopsis: z.string().trim().max(10000).optional().or(z.literal("")),
+  shortDescription: z.string().trim().max(2000).optional().or(z.literal("")),
+  fullSynopsis: z.string().trim().max(20000).optional().or(z.literal("")),
   coverImageUrl: z.string().trim().url().optional().or(z.literal("")),
   language: z.string().trim().max(60).default("English"),
   isbn: z.string().trim().max(40).optional().or(z.literal("")),
