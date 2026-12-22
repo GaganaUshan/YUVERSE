@@ -78,7 +78,7 @@ export function Button(props: ButtonProps) {
   return (
     <button type={type} className={classes} disabled={disabled || isLoading} {...rest}>
       {isLoading && <span className={styles.spinner} aria-hidden="true" />}
-      <span>{children}</span>
+      {children}
     </button>
   );
 }
