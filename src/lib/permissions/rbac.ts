@@ -50,15 +50,47 @@ const ROLE_PRIORITY: Record<RoleSlug, number> = {
   reader: 5,
 };
 
-interface NestedRoleObj {
-  slug: RoleSlug;
-  role_permissions?: Array<{
-    permissions?: { code: PermissionCode } | Array<{ code: PermissionCode }> | null;
-  }>;
-}
+async function fetchUserRolesAndPermissions(
+  userId: string,
+  useAdmin: boolean,
+): Promise<{ roles: RoleSlug[]; permissions: PermissionCode[]; error: string | null }> {
+  const client = useAdmin ? createSupabaseAdminClient() : await createSupabaseServerClient();
 
-interface UserRoleRow {
-  roles: NestedRoleObj | NestedRoleObj[] | null;
+  const { data: urRows, error: urErr } = await client
+    .from("user_roles")
+    .select("role_id")
+    .eq("user_id", userId);
+
+  if (urErr) {
+    return { roles: [], permissions: [], error: `user_roles: ${urErr.message}` };
+  }
+
+  const roleIds = (urRows ?? []).map((r) => r.role_id as string).filter(Boolean);
+  if (roleIds.length === 0) {
+    return { roles: [], permissions: [], error: null };
+  }
+
+  const [{ data: roleRows, error: rErr }, { data: rpRows }] = await Promise.all([
+    client.from("roles").select("id, slug").in("id", roleIds),
+    client.from("role_permissions").select("permission_id").in("role_id", roleIds),
+  ]);
+
+  if (rErr) {
+    return { roles: [], permissions: [], error: `roles: ${rErr.message}` };
+  }
+
+  const roles = (roleRows ?? []).map((r) => r.slug as RoleSlug).filter(Boolean);
+  const permIds = Array.from(
+    new Set((rpRows ?? []).map((rp) => rp.permission_id as string).filter(Boolean)),
+  );
+
+  let permissions: PermissionCode[] = [];
+  if (permIds.length > 0) {
+    const { data: permRows } = await client.from("permissions").select("code").in("id", permIds);
+    permissions = (permRows ?? []).map((p) => p.code as PermissionCode).filter(Boolean);
+  }
+
+  return { roles, permissions, error: null };
 }
 
 export async function getCurrentUserContext(): Promise<AuthenticatedUserContext | null> {
@@ -77,62 +109,41 @@ export async function getCurrentUserContext(): Promise<AuthenticatedUserContext 
     return null;
   }
 
-  const [{ data: profileData }, { data: roleRows, error: roleError }, { data: aalData }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select(
-          "id, email, full_name, display_name, avatar_url, preferred_currency, reader_theme, reader_font_size, email_verified_at, is_active",
-        )
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("user_roles")
-        .select("roles(slug, role_permissions(permissions(code)))")
-        .eq("user_id", user.id),
-      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-    ]);
+  const [{ data: profileData }, userScopedRoles, { data: aalData }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(
+        "id, email, full_name, display_name, avatar_url, preferred_currency, reader_theme, reader_font_size, email_verified_at, is_active",
+      )
+      .eq("id", user.id)
+      .maybeSingle(),
+    fetchUserRolesAndPermissions(user.id, false),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
 
-  if (roleError) {
-    console.error("[Yuverse RBAC] Role lookup error:", roleError.message);
+  let resolvedRoles = userScopedRoles.roles;
+  let resolvedPerms = userScopedRoles.permissions;
+
+  if (userScopedRoles.error) {
+    console.error("[Yuverse RBAC] User-scoped role lookup error:", userScopedRoles.error);
   }
 
-  let effectiveRoleRows = (roleRows ?? []) as unknown as UserRoleRow[];
-
-  // If user-scoped nested join failed or returned empty, fall back to server-only lookup
-  // strictly scoped to the JWT-verified user.id
-  if (effectiveRoleRows.length === 0) {
+  // Fallback to server-only admin lookup strictly scoped to JWT-verified user.id
+  if (resolvedRoles.length === 0) {
     try {
-      const admin = createSupabaseAdminClient();
-      const { data: adminRoleRows } = await admin
-        .from("user_roles")
-        .select("roles(slug, role_permissions(permissions(code)))")
-        .eq("user_id", user.id);
-      effectiveRoleRows = (adminRoleRows ?? []) as unknown as UserRoleRow[];
-    } catch {
-      // Service role key not configured; continue with user-scoped result
-    }
-  }
-
-  const roleSet = new Set<RoleSlug>();
-  const permSet = new Set<PermissionCode>();
-
-  for (const row of effectiveRoleRows) {
-    if (!row.roles) continue;
-    const roleObjects = Array.isArray(row.roles) ? row.roles : [row.roles];
-    for (const roleObj of roleObjects) {
-      if (!roleObj?.slug) continue;
-      roleSet.add(roleObj.slug);
-      for (const rp of roleObj.role_permissions ?? []) {
-        if (!rp.permissions) continue;
-        const permObjs = Array.isArray(rp.permissions) ? rp.permissions : [rp.permissions];
-        for (const perm of permObjs) {
-          if (perm?.code) permSet.add(perm.code);
-        }
+      const adminRoles = await fetchUserRolesAndPermissions(user.id, true);
+      if (adminRoles.error) {
+        console.error("[Yuverse RBAC] Admin role lookup error:", adminRoles.error);
+      } else {
+        resolvedRoles = adminRoles.roles;
+        resolvedPerms = adminRoles.permissions;
       }
+    } catch (err) {
+      console.error("[Yuverse RBAC] Admin fallback unavailable:", err);
     }
   }
 
+  const roleSet = new Set<RoleSlug>(resolvedRoles);
   if (roleSet.size === 0) {
     roleSet.add("reader");
   }
@@ -148,7 +159,7 @@ export async function getCurrentUserContext(): Promise<AuthenticatedUserContext 
     aal: (aalData?.currentLevel as "aal1" | "aal2" | null) ?? null,
     profile: (profileData as UserProfile | null) ?? null,
     roles: sortedRoles,
-    permissions: Array.from(permSet),
+    permissions: Array.from(new Set(resolvedPerms)),
   };
 }
 
