@@ -152,7 +152,57 @@ export async function upsertBookAction(
 
   revalidatePath("/admin/books");
   revalidatePath("/admin/dashboard");
-  return { success: true, message: "Publication saved successfully." };
+  revalidatePath("/catalogue");
+  revalidatePath("/");
+  revalidatePath(`/books/${parsed.data.slug}`);
+  return {
+    success: true,
+    message: parsed.data.id ? "Publication updated successfully." : "Publication saved successfully.",
+  };
+}
+
+export async function deleteBookAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:write");
+  const bookId = String(formData.get("bookId") ?? "");
+  if (!bookId) return { success: false, message: "Missing book ID." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: existing } = await supabase
+    .from("books")
+    .select("id, title, slug, cover_image_url")
+    .eq("id", bookId)
+    .maybeSingle();
+
+  if (!existing) return { success: false, message: "Publication not found." };
+
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("books")
+    .update({ deleted_at: now, status: "archived" })
+    .eq("id", bookId);
+
+  if (error) return { success: false, message: error.message };
+
+  if (existing.cover_image_url) {
+    await destroyCloudinaryAssetByUrl(existing.cover_image_url);
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "book.deleted",
+    entityType: "books",
+    entityId: bookId,
+    beforeState: { title: existing.title, slug: existing.slug },
+  });
+
+  revalidatePath("/admin/books");
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/catalogue");
+  revalidatePath("/");
+  return { success: true, message: `"${existing.title}" has been deleted.` };
 }
 
 export async function reviewBookStatusAction(formData: FormData): Promise<ActionResult> {
@@ -382,6 +432,16 @@ export async function upsertUniverseAction(
     is_featured: parsed.data.isFeatured,
   };
 
+  let prevBannerUrl: string | null = null;
+  if (parsed.data.id) {
+    const { data: prevUni } = await supabase
+      .from("universes")
+      .select("banner_url")
+      .eq("id", parsed.data.id)
+      .maybeSingle();
+    prevBannerUrl = prevUni?.banner_url ?? null;
+  }
+
   const { data, error } = parsed.data.id
     ? await supabase
         .from("universes")
@@ -397,6 +457,10 @@ export async function upsertUniverseAction(
 
   if (error) return { success: false, message: error.message };
 
+  if (prevBannerUrl && prevBannerUrl !== payload.banner_url) {
+    await destroyCloudinaryAssetByUrl(prevBannerUrl);
+  }
+
   await recordAuditLog({
     actorId: actor.id,
     actorRole: actor.roles[0],
@@ -407,7 +471,62 @@ export async function upsertUniverseAction(
   });
 
   revalidatePath("/admin/universes");
-  return { success: true, message: "Fictional universe saved." };
+  revalidatePath("/universes");
+  revalidatePath("/");
+  return {
+    success: true,
+    message: parsed.data.id ? "Fictional universe updated." : "Fictional universe saved.",
+  };
+}
+
+export async function deleteUniverseAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("taxonomy:manage");
+
+  const universeId = String(formData.get("universeId") ?? "");
+  if (!universeId) return { success: false, message: "Missing universe ID." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: existing } = await supabase
+    .from("universes")
+    .select("id, name, slug, banner_url")
+    .eq("id", universeId)
+    .maybeSingle();
+
+  if (!existing) return { success: false, message: "Universe not found." };
+
+  // Detach books and series linked to this universe so they cleanly become Standalone
+  await Promise.all([
+    supabase.from("books").update({ universe_id: null }).eq("universe_id", universeId),
+    supabase.from("series").update({ universe_id: null }).eq("universe_id", universeId),
+  ]);
+
+  const { error } = await supabase
+    .from("universes")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", universeId);
+
+  if (error) return { success: false, message: error.message };
+
+  if (existing.banner_url) {
+    await destroyCloudinaryAssetByUrl(existing.banner_url);
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "universe.deleted",
+    entityType: "universes",
+    entityId: universeId,
+    beforeState: { name: existing.name, slug: existing.slug },
+  });
+
+  revalidatePath("/admin/universes");
+  revalidatePath("/universes");
+  revalidatePath("/admin/series");
+  revalidatePath("/admin/books");
+  revalidatePath("/");
+  return { success: true, message: `"${existing.name}" has been deleted.` };
 }
 
 export async function upsertSeriesAction(
@@ -463,7 +582,50 @@ export async function upsertSeriesAction(
   });
 
   revalidatePath("/admin/series");
-  return { success: true, message: "Book series saved." };
+  revalidatePath("/series");
+  revalidatePath("/");
+  return {
+    success: true,
+    message: parsed.data.id ? "Book series updated." : "Book series saved.",
+  };
+}
+
+export async function deleteSeriesAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("taxonomy:manage");
+
+  const seriesId = String(formData.get("seriesId") ?? "");
+  if (!seriesId) return { success: false, message: "Missing series ID." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: existing } = await supabase
+    .from("series")
+    .select("id, name, slug")
+    .eq("id", seriesId)
+    .maybeSingle();
+
+  if (!existing) return { success: false, message: "Series not found." };
+
+  const { error } = await supabase
+    .from("series")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", seriesId);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "series.deleted",
+    entityType: "series",
+    entityId: seriesId,
+    beforeState: { name: existing.name, slug: existing.slug },
+  });
+
+  revalidatePath("/admin/series");
+  revalidatePath("/series");
+  revalidatePath("/");
+  return { success: true, message: `"${existing.name}" has been deleted.` };
 }
 
 export async function moderateReviewAction(formData: FormData): Promise<ActionResult> {

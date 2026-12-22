@@ -1,7 +1,12 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { upsertBookAction, reviewBookStatusAction } from "@/services/cms/actions";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import {
+  deleteBookAction,
+  reviewBookStatusAction,
+  upsertBookAction,
+} from "@/services/cms/actions";
 import { Card } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Input";
 import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
@@ -28,6 +33,44 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   archived: "danger",
 };
 
+interface BookFormState {
+  id: string;
+  title: string;
+  subtitle: string;
+  slug: string;
+  primaryAuthorId: string;
+  universeId: string;
+  coverImageUrl: string;
+  priceLkr: string;
+  priceUsd: string;
+  isbn: string;
+  edition: string;
+  language: string;
+  pageCount: string;
+  shortDescription: string;
+  fullSynopsis: string;
+  isFeatured: boolean;
+}
+
+const EMPTY_BOOK_FORM: BookFormState = {
+  id: "",
+  title: "",
+  subtitle: "",
+  slug: "",
+  primaryAuthorId: "",
+  universeId: "",
+  coverImageUrl: "",
+  priceLkr: "2450.00",
+  priceUsd: "8.99",
+  isbn: "",
+  edition: "First Edition",
+  language: "English",
+  pageCount: "",
+  shortDescription: "",
+  fullSynopsis: "",
+  isFeatured: false,
+};
+
 export function BookAdminClient({
   books,
   authors,
@@ -38,11 +81,51 @@ export function BookAdminClient({
   universes: OptionItem[];
 }) {
   const { pushToast } = useToast();
-  const [state, formAction, isSaving] = useActionState(upsertBookAction, null);
-  const [titleValue, setTitleValue] = useState("");
-  const [slugValue, setSlugValue] = useState("");
+  const formCardRef = useRef<HTMLDivElement | null>(null);
+  const [form, setForm] = useState<BookFormState>(EMPTY_BOOK_FORM);
   const [archiveTarget, setArchiveTarget] = useState<AdminBookRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminBookRow | null>(null);
   const [isTransitioning, startTransition] = useTransition();
+
+  const isEditing = Boolean(form.id);
+
+  const [state, formAction, isSaving] = useActionState(
+    async (prev: Awaited<ReturnType<typeof upsertBookAction>> | null, fd: FormData) => {
+      const res = await upsertBookAction(prev, fd);
+      if (res.success) {
+        setForm(EMPTY_BOOK_FORM);
+        pushToast({
+          tone: "success",
+          title: isEditing ? "Publication Updated" : "Publication Saved",
+          description: res.message,
+        });
+      }
+      return res;
+    },
+    null,
+  );
+
+  function startEditing(book: AdminBookRow) {
+    setForm({
+      id: book.id,
+      title: book.title,
+      subtitle: book.subtitle ?? "",
+      slug: book.slug,
+      primaryAuthorId: book.primaryAuthorId ?? "",
+      universeId: book.universe_id ?? "",
+      coverImageUrl: book.cover_image_url ?? "",
+      priceLkr: book.priceLkr !== null ? String(book.priceLkr) : "2450.00",
+      priceUsd: book.priceUsd !== null ? String(book.priceUsd) : "8.99",
+      isbn: book.isbn ?? "",
+      edition: book.edition || "First Edition",
+      language: book.language || "English",
+      pageCount: book.page_count !== null ? String(book.page_count) : "",
+      shortDescription: book.short_description ?? "",
+      fullSynopsis: book.full_synopsis ?? "",
+      isFeatured: book.is_featured,
+    });
+    formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function handleStatusChange(bookId: string, status: string) {
     startTransition(async () => {
@@ -59,10 +142,27 @@ export function BookAdminClient({
     });
   }
 
+  function handleDeleteBook(book: AdminBookRow) {
+    startTransition(async () => {
+      const fd = new FormData();
+      fd.set("bookId", book.id);
+      const res = await deleteBookAction(fd);
+      pushToast({
+        tone: res.success ? "success" : "error",
+        title: res.success ? "Publication Deleted" : "Delete Failed",
+        description: res.message,
+      });
+      if (res.success && form.id === book.id) {
+        setForm(EMPTY_BOOK_FORM);
+      }
+      setDeleteTarget(null);
+    });
+  }
+
   return (
     <div className={styles.sectionStack}>
       <Card variant="surface" padding="md">
-        <h2 className={styles.sectionTitle}>Catalogue &amp; Approval Queue</h2>
+        <h2 className={styles.sectionTitle}>Catalogue &amp; Approval Queue ({books.length})</h2>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -95,6 +195,14 @@ export function BookAdminClient({
                   </td>
                   <td>
                     <div className={styles.inlineActions}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isTransitioning}
+                        onClick={() => startEditing(book)}
+                      >
+                        <Pencil size={13} /> Edit
+                      </Button>
                       {book.status !== "published" && (
                         <Button
                           size="sm"
@@ -118,136 +226,225 @@ export function BookAdminClient({
                       {book.status !== "archived" && (
                         <Button
                           size="sm"
-                          variant="danger"
+                          variant="ghost"
                           disabled={isTransitioning}
                           onClick={() => setArchiveTarget(book)}
                         >
                           Archive
                         </Button>
                       )}
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={isTransitioning}
+                        onClick={() => setDeleteTarget(book)}
+                      >
+                        <Trash2 size={13} /> Delete
+                      </Button>
                     </div>
                   </td>
                 </tr>
               ))}
+              {books.length === 0 && (
+                <tr>
+                  <td colSpan={5} className={styles.mutedCell}>
+                    No publications yet. Use the form below to create your first book.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </Card>
 
-      <Card variant="surface" padding="md">
-        <h2 className={styles.sectionTitle}>Create New Publication</h2>
-        {state?.message && (
-          <div className={state.success ? styles.alertSuccess : styles.alertError}>
-            {state.message}
+      <div ref={formCardRef}>
+        <Card variant="surface" padding="md">
+          <div className={styles.inlineActions} style={{ justifyContent: "space-between", marginBottom: "1rem" }}>
+            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+              {isEditing ? `Edit Publication: ${form.title}` : "Create New Publication"}
+            </h2>
+            {isEditing && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setForm(EMPTY_BOOK_FORM)}
+              >
+                Cancel Editing
+              </Button>
+            )}
           </div>
-        )}
-        <form action={formAction} className={styles.formGrid}>
-          <Input
-            id="book-title"
-            name="title"
-            label="Title"
-            placeholder="The College of Zodiac – Book II"
-            value={titleValue}
-            onChange={(e) => {
-              setTitleValue(e.target.value);
-              setSlugValue(slugify(e.target.value));
-            }}
-            required
-            error={state?.fieldErrors?.title?.[0]}
-          />
-          <Input
-            id="book-slug"
-            name="slug"
-            label="URL Slug"
-            placeholder="the-college-of-zodiac-book-2"
-            value={slugValue}
-            onChange={(e) => setSlugValue(e.target.value)}
-            required
-            error={state?.fieldErrors?.slug?.[0]}
-          />
-          <Input
-            id="book-subtitle"
-            name="subtitle"
-            label="Subtitle"
-            placeholder="Eclipse of the Archons"
-          />
-          <Select
-            id="book-author"
-            name="primaryAuthorId"
-            label="Primary Author"
-            options={[
-              { value: "", label: "Select an author..." },
-              ...authors.map((a) => ({ value: a.id, label: a.label })),
-            ]}
-          />
-          <Select
-            id="book-universe"
-            name="universeId"
-            label="Fictional Universe"
-            options={[
-              { value: "", label: "Standalone / None" },
-              ...universes.map((u) => ({ value: u.id, label: u.label })),
-            ]}
-          />
-          <div className={styles.fullSpan}>
-            <CloudinaryImageField
-              id="book-cover"
-              name="coverImageUrl"
-              label="Book Cover Artwork"
-              folder="yuverse/covers"
-              aspect="book"
-              error={state?.fieldErrors?.coverImageUrl?.[0]}
-            />
-          </div>
-          <Input
-            id="book-lkr"
-            name="priceLkr"
-            type="number"
-            step="0.01"
-            label="Price (LKR)"
-            defaultValue="2450.00"
-            required
-          />
-          <Input
-            id="book-usd"
-            name="priceUsd"
-            type="number"
-            step="0.01"
-            label="Price (USD)"
-            defaultValue="8.99"
-            required
-          />
-          <Input id="book-isbn" name="isbn" label="ISBN" placeholder="978-..." />
-          <Input id="book-pages" name="pageCount" type="number" label="Page Count" placeholder="384" />
-          <div className={styles.fullSpan}>
-            <Textarea
-              id="book-short"
-              name="shortDescription"
-              label="Short Description"
-              placeholder="Concise editorial pitch displayed in catalogue cards."
+
+          {state?.message && (
+            <div className={state.success ? styles.alertSuccess : styles.alertError}>
+              {state.message}
+            </div>
+          )}
+
+          <form action={formAction} className={styles.formGrid}>
+            {isEditing && <input type="hidden" name="id" value={form.id} />}
+            <Input
+              id="book-title"
+              name="title"
+              label="Title"
+              placeholder="The College of Zodiac – Book II"
+              value={form.title}
+              onChange={(e) => {
+                const nextTitle = e.target.value;
+                setForm((prev) => ({
+                  ...prev,
+                  title: nextTitle,
+                  slug: isEditing ? prev.slug : slugify(nextTitle),
+                }));
+              }}
               required
-              error={state?.fieldErrors?.shortDescription?.[0]}
+              error={state?.fieldErrors?.title?.[0]}
             />
-          </div>
-          <div className={styles.fullSpan}>
-            <Textarea
-              id="book-synopsis"
-              name="fullSynopsis"
-              label="Full Synopsis"
-              placeholder="Complete literary synopsis for the book details page."
+            <Input
+              id="book-slug"
+              name="slug"
+              label="URL Slug"
+              placeholder="the-college-of-zodiac-book-2"
+              value={form.slug}
+              onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
+              required
+              error={state?.fieldErrors?.slug?.[0]}
             />
-          </div>
-          <label className={`${styles.checkboxRow} ${styles.fullSpan}`}>
-            <input type="checkbox" name="isFeatured" />
-            <span>Feature this publication on the homepage</span>
-          </label>
-          <div className={styles.fullSpan}>
-            <Button type="submit" variant="primary" isLoading={isSaving}>
-              Save Draft Publication
-            </Button>
-          </div>
-        </form>
-      </Card>
+            <Input
+              id="book-subtitle"
+              name="subtitle"
+              label="Subtitle"
+              placeholder="Eclipse of the Archons"
+              value={form.subtitle}
+              onChange={(e) => setForm((prev) => ({ ...prev, subtitle: e.target.value }))}
+            />
+            <Select
+              id="book-author"
+              name="primaryAuthorId"
+              label="Primary Author"
+              value={form.primaryAuthorId}
+              onChange={(e) => setForm((prev) => ({ ...prev, primaryAuthorId: e.target.value }))}
+              options={[
+                { value: "", label: "Select an author..." },
+                ...authors.map((a) => ({ value: a.id, label: a.label })),
+              ]}
+            />
+            <Select
+              id="book-universe"
+              name="universeId"
+              label="Fictional Universe"
+              value={form.universeId}
+              onChange={(e) => setForm((prev) => ({ ...prev, universeId: e.target.value }))}
+              options={[
+                { value: "", label: "Standalone / None" },
+                ...universes.map((u) => ({ value: u.id, label: u.label })),
+              ]}
+            />
+            <Input
+              id="book-edition"
+              name="edition"
+              label="Edition"
+              placeholder="First Edition"
+              value={form.edition}
+              onChange={(e) => setForm((prev) => ({ ...prev, edition: e.target.value }))}
+            />
+            <div className={styles.fullSpan}>
+              <CloudinaryImageField
+                id="book-cover"
+                name="coverImageUrl"
+                label="Book Cover Artwork"
+                folder="yuverse/covers"
+                aspect="book"
+                value={form.coverImageUrl}
+                onChange={(url) => setForm((prev) => ({ ...prev, coverImageUrl: url }))}
+                error={state?.fieldErrors?.coverImageUrl?.[0]}
+              />
+            </div>
+            <Input
+              id="book-lkr"
+              name="priceLkr"
+              type="number"
+              step="0.01"
+              label="Price (LKR)"
+              value={form.priceLkr}
+              onChange={(e) => setForm((prev) => ({ ...prev, priceLkr: e.target.value }))}
+              required
+            />
+            <Input
+              id="book-usd"
+              name="priceUsd"
+              type="number"
+              step="0.01"
+              label="Price (USD)"
+              value={form.priceUsd}
+              onChange={(e) => setForm((prev) => ({ ...prev, priceUsd: e.target.value }))}
+              required
+            />
+            <Input
+              id="book-isbn"
+              name="isbn"
+              label="ISBN"
+              placeholder="978-..."
+              value={form.isbn}
+              onChange={(e) => setForm((prev) => ({ ...prev, isbn: e.target.value }))}
+            />
+            <Input
+              id="book-pages"
+              name="pageCount"
+              type="number"
+              label="Page Count"
+              placeholder="384"
+              value={form.pageCount}
+              onChange={(e) => setForm((prev) => ({ ...prev, pageCount: e.target.value }))}
+            />
+            <div className={styles.fullSpan}>
+              <Textarea
+                id="book-short"
+                name="shortDescription"
+                label="Short Description"
+                placeholder="Concise editorial pitch displayed in catalogue cards."
+                value={form.shortDescription}
+                onChange={(e) => setForm((prev) => ({ ...prev, shortDescription: e.target.value }))}
+                required
+                error={state?.fieldErrors?.shortDescription?.[0]}
+              />
+            </div>
+            <div className={styles.fullSpan}>
+              <Textarea
+                id="book-synopsis"
+                name="fullSynopsis"
+                label="Full Synopsis"
+                placeholder="Complete literary synopsis for the book details page."
+                value={form.fullSynopsis}
+                onChange={(e) => setForm((prev) => ({ ...prev, fullSynopsis: e.target.value }))}
+              />
+            </div>
+            <label className={`${styles.checkboxRow} ${styles.fullSpan}`}>
+              <input
+                type="checkbox"
+                name="isFeatured"
+                checked={form.isFeatured}
+                onChange={(e) => setForm((prev) => ({ ...prev, isFeatured: e.target.checked }))}
+              />
+              <span>Feature this publication on the homepage</span>
+            </label>
+            <div className={`${styles.inlineActions} ${styles.fullSpan}`}>
+              <Button type="submit" variant="primary" isLoading={isSaving}>
+                {isEditing ? "Update Publication" : "Save Draft Publication"}
+              </Button>
+              {isEditing && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setForm(EMPTY_BOOK_FORM)}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </form>
+        </Card>
+      </div>
 
       <ConfirmDialog
         open={Boolean(archiveTarget)}
@@ -258,6 +455,19 @@ export function BookAdminClient({
         title="Archive Publication"
         message={`Are you sure you want to archive "${archiveTarget?.title ?? ""}"? It will no longer appear in the public bookstore, though existing reader entitlements remain preserved.`}
         confirmLabel="Archive Book"
+        destructive
+        isLoading={isTransitioning}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) handleDeleteBook(deleteTarget);
+        }}
+        title="Delete Publication"
+        message={`Delete "${deleteTarget?.title ?? ""}" from Yuverse CMS and remove its cover image from Cloudinary? Historical order records remain safely archived.`}
+        confirmLabel="Delete Book"
         destructive
         isLoading={isTransitioning}
       />

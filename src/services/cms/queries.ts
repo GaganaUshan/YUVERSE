@@ -108,6 +108,15 @@ export interface AdminBookRow {
   title: string;
   subtitle: string | null;
   slug: string;
+  short_description: string;
+  full_synopsis: string | null;
+  cover_image_url: string | null;
+  isbn: string | null;
+  publication_date: string | null;
+  universe_id: string | null;
+  primaryAuthorId: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
   status: PublicationStatus;
   edition: string;
   language: string;
@@ -117,6 +126,26 @@ export interface AdminBookRow {
   authors: string[];
   priceLkr: number | null;
   priceUsd: number | null;
+}
+
+export interface AdminUniverseRow {
+  id: string;
+  name: string;
+  slug: string;
+  tagline: string | null;
+  description: string | null;
+  banner_url: string | null;
+  is_featured: boolean;
+}
+
+export interface AdminSeriesRow {
+  id: string;
+  name: string;
+  slug: string;
+  universe_id: string | null;
+  universe_name: string;
+  description: string | null;
+  is_featured: boolean;
 }
 
 export async function listAdminBooks(statusFilter?: string, search?: string): Promise<AdminBookRow[]> {
@@ -134,8 +163,10 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
     .from("books")
     .select(
       `
-      id, title, subtitle, slug, status, edition, language, page_count, is_featured, published_at,
-      book_authors(authors(pen_name)),
+      id, title, subtitle, slug, short_description, full_synopsis, cover_image_url, isbn,
+      publication_date, universe_id, seo_title, seo_description, status, edition, language,
+      page_count, is_featured, published_at,
+      book_authors(author_id, role, authors(pen_name)),
       book_prices(currency, amount, is_active)
     `,
     )
@@ -155,13 +186,25 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
     title: string;
     subtitle: string | null;
     slug: string;
+    short_description: string;
+    full_synopsis: string | null;
+    cover_image_url: string | null;
+    isbn: string | null;
+    publication_date: string | null;
+    universe_id: string | null;
+    seo_title: string | null;
+    seo_description: string | null;
     status: PublicationStatus;
     edition: string;
     language: string;
     page_count: number | null;
     is_featured: boolean;
     published_at: string | null;
-    book_authors: Array<{ authors: { pen_name: string } | null }> | null;
+    book_authors: Array<{
+      author_id: string;
+      role: string;
+      authors: { pen_name: string } | null;
+    }> | null;
     book_prices: Array<{ currency: CurrencyCode; amount: number; is_active: boolean }> | null;
   };
 
@@ -169,11 +212,23 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
     const activePrices = (row.book_prices ?? []).filter((p) => p.is_active);
     const lkr = activePrices.find((p) => p.currency === "LKR");
     const usd = activePrices.find((p) => p.currency === "USD");
+    const primaryAuthor =
+      (row.book_authors ?? []).find((ba) => ba.role === "primary_author") ??
+      (row.book_authors ?? [])[0];
     return {
       id: row.id,
       title: row.title,
       subtitle: row.subtitle,
       slug: row.slug,
+      short_description: row.short_description,
+      full_synopsis: row.full_synopsis,
+      cover_image_url: row.cover_image_url,
+      isbn: row.isbn,
+      publication_date: row.publication_date,
+      universe_id: row.universe_id,
+      primaryAuthorId: primaryAuthor?.author_id ?? null,
+      seo_title: row.seo_title,
+      seo_description: row.seo_description,
       status: row.status,
       edition: row.edition,
       language: row.language,
@@ -203,28 +258,28 @@ export async function listAdminAuthors() {
   return data ?? [];
 }
 
-export async function listAdminUniverses() {
+export async function listAdminUniverses(): Promise<AdminUniverseRow[]> {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) return DEV_UNIVERSES;
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("universes")
-    .select("id, name, slug, tagline, is_featured")
+    .select("id, name, slug, tagline, description, banner_url, is_featured")
     .is("deleted_at", null)
     .order("name", { ascending: true });
 
-  return data ?? [];
+  return (data ?? []) as AdminUniverseRow[];
 }
 
-export async function listAdminSeries() {
+export async function listAdminSeries(): Promise<AdminSeriesRow[]> {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) return DEV_SERIES;
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("series")
-    .select("id, name, slug, is_featured, universes(name)")
+    .select("id, name, slug, universe_id, description, is_featured, universes(name)")
     .is("deleted_at", null)
     .order("name", { ascending: true });
 
@@ -232,6 +287,8 @@ export async function listAdminSeries() {
     id: string;
     name: string;
     slug: string;
+    universe_id: string | null;
+    description: string | null;
     is_featured: boolean;
     universes: { name: string } | null;
   };
@@ -240,6 +297,8 @@ export async function listAdminSeries() {
     id: s.id,
     name: s.name,
     slug: s.slug,
+    universe_id: s.universe_id,
+    description: s.description,
     is_featured: s.is_featured,
     universe_name: s.universes?.name ?? "Standalone",
   }));
