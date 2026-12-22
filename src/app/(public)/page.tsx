@@ -7,6 +7,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { BookCard } from "@/components/books/BookCard";
+import { InteractiveBookShelf } from "@/components/books/InteractiveBookShelf";
 import { NewsletterForm } from "@/components/public/NewsletterForm";
 import { getHomepageData } from "@/services/public/queries";
 import styles from "./public.module.css";
@@ -116,6 +117,9 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* 1B. INTERACTIVE EXPANDABLE BOOKSHELF (Hover + Tap Horizontal Collapse Drawer) */}
+      <InteractiveBookShelf books={latestBooks} />
 
       {/* 2. EDITORIAL "WHO WE ARE" SPLIT (Clean Asymmetric Typography, Zero Heavy Boxes) */}
       {isEnabled("about_house") && (
