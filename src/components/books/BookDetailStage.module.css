@@ -24,6 +24,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: var(--space-8);
   color: #ffffff;
   transition: background 500ms var(--ease-editorial);
 }
@@ -83,14 +84,12 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* Straddling Hardcover Book Across the Split Seam */
+/* Hardcover Book Framed Cleanly Inside Left Atmospheric Panel */
 .straddleBookWrap {
-  position: absolute;
-  left: 38%;
-  top: 50%;
-  transform: translate(-56%, -50%);
-  z-index: 6;
-  width: min(320px, 27vw);
+  position: relative;
+  width: min(300px, 100%);
+  margin: auto;
+  z-index: 4;
 }
 
 .straddleBook {
@@ -168,7 +167,7 @@
 /* Right Editorial Sheet */
 .rightSheet {
   position: relative;
-  padding: var(--space-8) var(--space-12) var(--space-10) clamp(4.5rem, 11vw, 10rem);
+  padding: var(--space-8) var(--space-10) var(--space-10);
   background: var(--sheet-bg);
   overflow: hidden;
   display: flex;
@@ -431,12 +430,8 @@
   }
 
   .straddleBookWrap {
-    position: relative;
-    left: auto;
-    top: auto;
-    transform: none;
-    width: min(280px, 75vw);
-    margin: -48px auto var(--space-4);
+    width: min(260px, 75vw);
+    margin: var(--space-4) auto;
   }
 
   .rightSheet {

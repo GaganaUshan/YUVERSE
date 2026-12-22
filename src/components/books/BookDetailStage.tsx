@@ -152,6 +152,40 @@ export function BookDetailStage({
             </Link>
           </div>
 
+          <div className={styles.straddleBookWrap}>
+            <div className={styles.straddleBook}>
+              <div className={styles.spineSheen} aria-hidden="true" />
+              {book.cover_image_url ? (
+                <Image
+                  src={book.cover_image_url}
+                  alt={book.title}
+                  fill
+                  sizes="(max-width: 960px) 75vw, 320px"
+                  className={styles.coverImg}
+                  priority
+                />
+              ) : (
+                <div
+                  className={styles.collectorFallback}
+                  style={{
+                    background: `linear-gradient(155deg, ${palette.top} 0%, #171522 100%)`,
+                  }}
+                >
+                  <svg className={styles.filigree} viewBox="0 0 240 360" fill="none" aria-hidden="true">
+                    <rect x="12" y="12" width="216" height="336" rx="4" stroke="#E5C578" strokeWidth="1" strokeOpacity="0.65" />
+                    <path d="M36 92 C36 46 204 46 204 92 L204 268 C204 314 36 314 36 268 Z" stroke="#E5C578" strokeWidth="1.1" strokeOpacity="0.7" />
+                    <path d="M120 34 L122.5 40.5 L129 43 L122.5 45.5 L120 52 L117.5 45.5 L111 43 L117.5 40.5 Z" fill="#F2E2B6" />
+                  </svg>
+                  <p className={styles.fallbackEdition}>{book.edition}</p>
+                  <h2 className={styles.fallbackTitle}>{book.title}</h2>
+                  {primaryAuthor && (
+                    <p className={styles.fallbackAuthor}>{primaryAuthor.pen_name}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className={styles.leftBottom}>
             <span className={styles.availLabel}>Available for:</span>
             <div className={styles.formatIcons}>
@@ -165,42 +199,7 @@ export function BookDetailStage({
           </div>
         </div>
 
-        {/* Cover Straddling the Seam */}
-        <div className={styles.straddleBookWrap}>
-          <div className={styles.straddleBook}>
-            <div className={styles.spineSheen} aria-hidden="true" />
-            {book.cover_image_url ? (
-              <Image
-                src={book.cover_image_url}
-                alt={book.title}
-                fill
-                sizes="(max-width: 960px) 75vw, 340px"
-                className={styles.coverImg}
-                priority
-              />
-            ) : (
-              <div
-                className={styles.collectorFallback}
-                style={{
-                  background: `linear-gradient(155deg, ${palette.top} 0%, #171522 100%)`,
-                }}
-              >
-                <svg className={styles.filigree} viewBox="0 0 240 360" fill="none" aria-hidden="true">
-                  <rect x="12" y="12" width="216" height="336" rx="4" stroke="#E5C578" strokeWidth="1" strokeOpacity="0.65" />
-                  <path d="M36 92 C36 46 204 46 204 92 L204 268 C204 314 36 314 36 268 Z" stroke="#E5C578" strokeWidth="1.1" strokeOpacity="0.7" />
-                  <path d="M120 34 L122.5 40.5 L129 43 L122.5 45.5 L120 52 L117.5 45.5 L111 43 L117.5 40.5 Z" fill="#F2E2B6" />
-                </svg>
-                <p className={styles.fallbackEdition}>{book.edition}</p>
-                <h2 className={styles.fallbackTitle}>{book.title}</h2>
-                {primaryAuthor && (
-                  <p className={styles.fallbackAuthor}>{primaryAuthor.pen_name}</p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right 62% Crisp Pure-White Editorial Sheet */}
+        {/* Right 62% Editorial Sheet */}
         <div className={styles.rightSheet}>
           <span className={styles.watermark} aria-hidden="true">
             {book.title.split(" ")[0]}
