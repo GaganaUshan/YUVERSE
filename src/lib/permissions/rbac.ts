@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import type {
   AdminRoleSlug,
@@ -41,15 +42,23 @@ export function hasPermission(
   return ctx.permissions.includes(permission);
 }
 
+const ROLE_PRIORITY: Record<RoleSlug, number> = {
+  super_admin: 1,
+  publishing_admin: 2,
+  finance_admin: 3,
+  author: 4,
+  reader: 5,
+};
+
+interface NestedRoleObj {
+  slug: RoleSlug;
+  role_permissions?: Array<{
+    permissions?: { code: PermissionCode } | Array<{ code: PermissionCode }> | null;
+  }>;
+}
+
 interface UserRoleRow {
-  roles:
-    | {
-        slug: RoleSlug;
-        role_permissions: Array<{
-          permissions: { code: PermissionCode } | null;
-        }>;
-      }
-    | null;
+  roles: NestedRoleObj | NestedRoleObj[] | null;
 }
 
 export async function getCurrentUserContext(): Promise<AuthenticatedUserContext | null> {
@@ -68,31 +77,58 @@ export async function getCurrentUserContext(): Promise<AuthenticatedUserContext 
     return null;
   }
 
-  const [{ data: profileData }, { data: roleRows }, { data: aalData }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select(
-        "id, email, full_name, display_name, avatar_url, preferred_currency, reader_theme, reader_font_size, email_verified_at, is_active",
-      )
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("user_roles")
-      .select("roles(slug, role_permissions(permissions(code)))")
-      .eq("user_id", user.id),
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-  ]);
+  const [{ data: profileData }, { data: roleRows, error: roleError }, { data: aalData }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "id, email, full_name, display_name, avatar_url, preferred_currency, reader_theme, reader_font_size, email_verified_at, is_active",
+        )
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("user_roles")
+        .select("roles(slug, role_permissions(permissions(code)))")
+        .eq("user_id", user.id),
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    ]);
+
+  if (roleError) {
+    console.error("[Yuverse RBAC] Role lookup error:", roleError.message);
+  }
+
+  let effectiveRoleRows = (roleRows ?? []) as unknown as UserRoleRow[];
+
+  // If user-scoped nested join failed or returned empty, fall back to server-only lookup
+  // strictly scoped to the JWT-verified user.id
+  if (effectiveRoleRows.length === 0) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data: adminRoleRows } = await admin
+        .from("user_roles")
+        .select("roles(slug, role_permissions(permissions(code)))")
+        .eq("user_id", user.id);
+      effectiveRoleRows = (adminRoleRows ?? []) as unknown as UserRoleRow[];
+    } catch {
+      // Service role key not configured; continue with user-scoped result
+    }
+  }
 
   const roleSet = new Set<RoleSlug>();
   const permSet = new Set<PermissionCode>();
 
-  const typedRows = (roleRows ?? []) as unknown as UserRoleRow[];
-  for (const row of typedRows) {
+  for (const row of effectiveRoleRows) {
     if (!row.roles) continue;
-    roleSet.add(row.roles.slug);
-    for (const rp of row.roles.role_permissions ?? []) {
-      if (rp.permissions?.code) {
-        permSet.add(rp.permissions.code);
+    const roleObjects = Array.isArray(row.roles) ? row.roles : [row.roles];
+    for (const roleObj of roleObjects) {
+      if (!roleObj?.slug) continue;
+      roleSet.add(roleObj.slug);
+      for (const rp of roleObj.role_permissions ?? []) {
+        if (!rp.permissions) continue;
+        const permObjs = Array.isArray(rp.permissions) ? rp.permissions : [rp.permissions];
+        for (const perm of permObjs) {
+          if (perm?.code) permSet.add(perm.code);
+        }
       }
     }
   }
@@ -101,13 +137,17 @@ export async function getCurrentUserContext(): Promise<AuthenticatedUserContext 
     roleSet.add("reader");
   }
 
+  const sortedRoles = Array.from(roleSet).sort(
+    (a, b) => (ROLE_PRIORITY[a] ?? 99) - (ROLE_PRIORITY[b] ?? 99),
+  );
+
   return {
     id: user.id,
     email: user.email ?? "",
     emailConfirmed: Boolean(user.email_confirmed_at),
     aal: (aalData?.currentLevel as "aal1" | "aal2" | null) ?? null,
     profile: (profileData as UserProfile | null) ?? null,
-    roles: Array.from(roleSet),
+    roles: sortedRoles,
     permissions: Array.from(permSet),
   };
 }
