@@ -10,7 +10,7 @@ const PUBLIC_NAV = [
   { href: "/authors", label: "Authors" },
   { href: "/universes", label: "Universes" },
   { href: "/series", label: "Series" },
-  { href: "/submissions", label: "Publish With Us" },
+  { href: "/submissions", label: "Publish" },
   { href: "/about", label: "About" },
 ];
 
@@ -18,11 +18,14 @@ export async function PublicHeader() {
   const user = await getCurrentUserContext();
   const userIsAdmin = isAdmin(user);
   const userIsAuthor = hasRole(user, "author");
+  const hasWorkspace = userIsAuthor || userIsAdmin;
 
   return (
     <header className={styles.header}>
-      <div className={`container ${styles.inner}`}>
-        <BrandLogo href="/" size="sm" />
+      <div className={styles.inner}>
+        <div className={styles.brandZone}>
+          <BrandLogo href="/" size="sm" />
+        </div>
 
         <nav className={styles.nav} aria-label="Main navigation">
           {PUBLIC_NAV.map((item) => (
@@ -35,34 +38,43 @@ export async function PublicHeader() {
         <div className={styles.actions}>
           {user ? (
             <>
-              <Button href="/reader/library" variant="ghost" size="sm">
-                My Library
-              </Button>
-              {userIsAuthor && (
-                <Button href="/author/dashboard" variant="ghost" size="sm">
-                  Author Studio
-                </Button>
+              {hasWorkspace && (
+                <div className={styles.workspaceGroup}>
+                  {userIsAuthor && (
+                    <Link href="/author/dashboard" className={styles.workspaceLink}>
+                      Author Studio
+                    </Link>
+                  )}
+                  {userIsAdmin && (
+                    <Link href="/admin/dashboard" className={styles.cmsLink}>
+                      Admin CMS
+                    </Link>
+                  )}
+                </div>
               )}
-              {userIsAdmin && (
-                <Button href="/admin/dashboard" variant="outline" size="sm">
-                  Admin CMS
-                </Button>
-              )}
-              <form action={signOutAction}>
-                <Button type="submit" variant="ghost" size="sm">
-                  Sign Out
-                </Button>
-              </form>
+
+              {hasWorkspace && <span className={styles.divider} aria-hidden="true" />}
+
+              <div className={styles.readerGroup}>
+                <Link href="/reader/dashboard" className={styles.libraryLink}>
+                  My Library
+                </Link>
+                <form action={signOutAction}>
+                  <button type="submit" className={styles.signOutBtn}>
+                    Sign Out
+                  </button>
+                </form>
+              </div>
             </>
           ) : (
-            <>
+            <div className={styles.readerGroup}>
               <Button href="/login" variant="ghost" size="sm">
                 Sign In
               </Button>
-              <Button href="/register" variant="outline" size="sm">
+              <Button href="/register" variant="primary" size="sm">
                 Join Yuverse
               </Button>
-            </>
+            </div>
           )}
         </div>
       </div>
