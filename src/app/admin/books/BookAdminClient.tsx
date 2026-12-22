@@ -487,16 +487,6 @@ export function BookAdminClient({
         isLoading={isTransitioning}
       />
 
-      <div ref={filesPanelRef}>
-        <BookFilesAndCodesPanel
-          books={books.map((b) => ({ id: b.id, label: b.title }))}
-          bookFiles={bookFiles}
-          accessCodes={accessCodes}
-          selectedBookId={selectedFileBookId}
-          onSelectBookId={setSelectedFileBookId}
-        />
-      </div>
-
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}

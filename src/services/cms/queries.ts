@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import type { CurrencyCode, PublicationStatus } from "@/types/domain";
 import {
@@ -285,7 +286,7 @@ export async function listAdminAccessCodes(): Promise<AdminAccessCodeRow[]> {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) return [];
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("book_access_codes")
     .select("id, book_id, code, label, max_uses, used_count, expires_at, is_active, created_at, books(title)")

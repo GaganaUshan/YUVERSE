@@ -279,7 +279,7 @@ export async function createBookAccessCodeAction(
 
   const expiresAt = expiresAtRaw ? new Date(expiresAtRaw).toISOString() : null;
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("book_access_codes")
     .insert({
@@ -323,7 +323,7 @@ export async function toggleBookAccessCodeAction(formData: FormData): Promise<Ac
   const nextActive = formData.get("isActive") === "true";
   if (!codeId) return { success: false, message: "Missing access code ID." };
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { error } = await supabase
     .from("book_access_codes")
     .update({ is_active: nextActive })
@@ -350,7 +350,7 @@ export async function deleteBookAccessCodeAction(formData: FormData): Promise<Ac
   const codeId = String(formData.get("codeId") ?? "");
   if (!codeId) return { success: false, message: "Missing access code ID." };
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { error } = await supabase.from("book_access_codes").delete().eq("id", codeId);
   if (error) return { success: false, message: error.message };
 
