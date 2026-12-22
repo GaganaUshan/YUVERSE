@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { getCurrentUserContext, hasRole, isAdmin } from "@/lib/permissions/rbac";
 import { signOutAction } from "@/services/auth/actions";
 import styles from "./PublicHeader.module.css";
@@ -64,6 +65,7 @@ export async function PublicHeader() {
                     Sign Out
                   </button>
                 </form>
+                <ThemeToggle />
               </div>
             </>
           ) : (
@@ -74,6 +76,7 @@ export async function PublicHeader() {
               <Button href="/register" variant="primary" size="sm">
                 Join Yuverse
               </Button>
+              <ThemeToggle />
             </div>
           )}
         </div>

@@ -52,7 +52,7 @@
 }
 
 .cardExpanded {
-  background: #ffffff;
+  background: var(--bg-surface);
   border-color: var(--border-default);
   box-shadow: var(--shadow-lg);
   padding: var(--space-4);

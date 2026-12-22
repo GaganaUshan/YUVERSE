@@ -4,7 +4,7 @@
 
 .sectionAlt {
   padding-block: var(--space-12);
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--bg-surface-translucent);
   border-block: 1px solid var(--border-subtle);
 }
 
@@ -157,7 +157,7 @@
   border-radius: 120px 120px 12px 12px;
   overflow: hidden;
   border: 1px solid var(--border-default);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--bg-surface-translucent);
   backdrop-filter: blur(10px);
   box-shadow: var(--shadow-lg);
   display: flex;
@@ -254,7 +254,7 @@
 .genreMarqueeWrap {
   padding-block: var(--space-10);
   border-block: 1px solid var(--border-subtle);
-  background: #ffffff;
+  background: var(--bg-surface);
   overflow: hidden;
   display: flex;
   flex-direction: column;

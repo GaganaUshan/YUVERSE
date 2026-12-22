@@ -48,7 +48,7 @@
 /* Primary Charcoal Ink Pill CTA (matches "Start reading ↗" reference) */
 .primary {
   background-color: var(--accent-ink);
-  color: #ffffff;
+  color: var(--accent-ink-text);
   border-color: var(--accent-ink);
 }
 

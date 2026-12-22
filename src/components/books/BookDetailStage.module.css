@@ -14,7 +14,7 @@
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-lg);
-  background: #ffffff;
+  background: var(--sheet-bg);
 }
 
 /* Left Book-Adaptive Atmospheric Panel */
@@ -165,11 +165,11 @@
   color: #f2e2b6;
 }
 
-/* Right Crisp Pure-White Editorial Sheet */
+/* Right Editorial Sheet */
 .rightSheet {
   position: relative;
   padding: var(--space-8) var(--space-12) var(--space-10) clamp(4.5rem, 11vw, 10rem);
-  background: #ffffff;
+  background: var(--sheet-bg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -183,7 +183,7 @@
   font-size: clamp(7rem, 14vw, 13rem);
   font-style: italic;
   font-weight: 600;
-  color: rgba(26, 27, 32, 0.04);
+  color: var(--sheet-watermark);
   pointer-events: none;
   user-select: none;
   line-height: 1;

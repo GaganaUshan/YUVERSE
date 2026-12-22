@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge } from "@/components/ui/Badge";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { signOutAction } from "@/services/auth/actions";
 import styles from "./ReaderShell.module.css";
 
@@ -99,6 +100,7 @@ export function ReaderShell({
 
           <div className={styles.userArea}>
             {isDevPreview && <Badge tone="warning">Dev Preview</Badge>}
+            <ThemeToggle />
             <Link href="/reader/profile" className={styles.avatarPill}>
               <span className={styles.avatarDot} aria-hidden="true">
                 {displayHandle.charAt(0).toUpperCase()}

@@ -4,7 +4,7 @@
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  color: #8c7648;
+  color: var(--line-art-color);
 }
 
 .astrolabeTop {
@@ -13,7 +13,7 @@
   right: -130px;
   width: min(680px, 78vw);
   height: auto;
-  opacity: 0.085;
+  opacity: var(--line-art-opacity-top);
   animation: orbitSlow 110s linear infinite;
 }
 
@@ -23,7 +23,7 @@
   left: -120px;
   width: min(560px, 72vw);
   height: auto;
-  opacity: 0.065;
+  opacity: var(--line-art-opacity-bottom);
   animation: breatheDrift 22s ease-in-out infinite;
 }
 

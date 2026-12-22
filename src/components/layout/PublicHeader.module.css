@@ -5,7 +5,7 @@
   height: var(--header-height);
   display: flex;
   align-items: center;
-  background: rgba(250, 248, 244, 0.9);
+  background: var(--header-bg);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -95,13 +95,13 @@
 .workspaceLink {
   color: var(--text-secondary);
   border: 1px solid var(--border-default);
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--bg-surface-translucent);
 }
 
 .workspaceLink:hover {
   color: var(--text-primary);
   border-color: var(--accent-ink);
-  background: #ffffff;
+  background: var(--bg-surface);
 }
 
 .cmsLink {
@@ -133,7 +133,7 @@
   padding-inline: 14px;
   border-radius: var(--radius-pill);
   background: var(--accent-ink);
-  color: #ffffff;
+  color: var(--accent-ink-text);
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -145,7 +145,7 @@
 
 .libraryLink:hover {
   background: var(--accent-ink-hover);
-  color: #ffffff;
+  color: var(--accent-ink-text);
   transform: translateY(-1px);
 }
 

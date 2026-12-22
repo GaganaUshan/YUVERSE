@@ -45,13 +45,13 @@
 
 .railLinkActive {
   background: var(--accent-rose);
-  color: #ffffff;
+  color: var(--accent-ink-text);
   box-shadow: 0 8px 20px rgba(217, 107, 107, 0.34);
 }
 
 .railLinkActive:hover {
-  background: #c95b5b;
-  color: #ffffff;
+  background: var(--accent-ink-hover);
+  color: var(--accent-ink-text);
 }
 
 .mainWrap {
@@ -68,7 +68,7 @@
   justify-content: space-between;
   gap: var(--space-6);
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(250, 248, 244, 0.88);
+  background: var(--header-bg);
   backdrop-filter: blur(12px);
   position: sticky;
   top: 0;

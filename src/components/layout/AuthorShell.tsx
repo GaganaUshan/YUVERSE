@@ -22,6 +22,7 @@ import {
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { signOutAction } from "@/services/auth/actions";
 import styles from "./AdminShell.module.css";
 
@@ -140,6 +141,7 @@ export function AuthorShell({
           <p className={styles.topBarTitle}>YUVERSE AUTHOR WORKSPACE</p>
           <div className={styles.topBarRight}>
             {isDevPreview && <Badge tone="warning">Dev Preview</Badge>}
+            <ThemeToggle />
           </div>
         </header>
 

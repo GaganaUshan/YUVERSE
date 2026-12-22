@@ -8,7 +8,6 @@
 }
 
 html {
-  color-scheme: light;
   scroll-behavior: smooth;
   background-color: var(--bg-primary);
 }
@@ -21,6 +20,7 @@ body {
   line-height: 1.65;
   color: var(--text-primary);
   background-color: var(--bg-primary);
+  transition: background-color 240ms ease, color 240ms ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;

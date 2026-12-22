@@ -16,7 +16,7 @@
   align-items: center;
   justify-content: center;
   padding-right: 12px;
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--bg-surface-translucent);
   transition:
     border-color var(--transition-base),
     background-color var(--transition-base),

@@ -1,10 +1,10 @@
 /* =============================================================================
- * Yuverse Design System Tokens — Minimalist Luxury Literary Edition
- * Warm alabaster paper canvas, pure white editorial sheets, deep charcoal ink,
- * antique gold crown accents, and book-adaptive atmospheric color panels.
+ * Yuverse Design System Tokens — Dual Theme (Warm Alabaster Light + Midnight Gold Dark)
  * ============================================================================= */
 
 :root {
+  color-scheme: light;
+
   /* Palette — Warm Paper & Editorial Surfaces */
   --bg-primary: #faf8f4;
   --bg-secondary: #f3f0ea;
@@ -12,10 +12,17 @@
   --bg-surface-hover: #f7f5f0;
   --bg-surface-translucent: rgba(255, 255, 255, 0.88);
   --bg-overlay: rgba(22, 22, 28, 0.42);
+  --header-bg: rgba(250, 248, 244, 0.9);
+  --sheet-bg: #ffffff;
+  --sheet-watermark: rgba(26, 27, 32, 0.04);
+  --line-art-color: #8c7648;
+  --line-art-opacity-top: 0.085;
+  --line-art-opacity-bottom: 0.065;
 
-  /* Palette — Accents (Ink, Antique Gold & Editorial Coral) */
+  /* Palette — Accents */
   --accent-ink: #1c1e26;
   --accent-ink-hover: #2f3340;
+  --accent-ink-text: #ffffff;
   --accent-gold: #b58d3d;
   --accent-gold-light: #967229;
   --accent-gold-dark: #7d5d1e;
@@ -23,7 +30,7 @@
   --accent-gold-border: rgba(181, 141, 61, 0.32);
   --accent-rose: #d96b6b;
 
-  /* Palette — Typography (Crisp Editorial Ink) */
+  /* Palette — Typography */
   --text-primary: #1a1b20;
   --text-secondary: #5a5b64;
   --text-muted: #8e8f98;
@@ -84,7 +91,7 @@
   --radius-xl: 24px;
   --radius-pill: 9999px;
 
-  /* Soft Gallery Shadows */
+  /* Shadows */
   --shadow-sm: 0 2px 12px rgba(26, 27, 32, 0.05);
   --shadow-md: 0 12px 32px rgba(26, 27, 32, 0.08);
   --shadow-lg: 0 24px 60px rgba(26, 27, 32, 0.13);
@@ -95,4 +102,57 @@
   --transition-fast: 150ms var(--ease-editorial);
   --transition-base: 260ms var(--ease-editorial);
   --transition-slow: 420ms var(--ease-editorial);
+}
+
+/* =============================================================================
+ * MIDNIGHT VELVET & ANTIQUE GOLD DARK MODE
+ * ============================================================================= */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-primary: #100d1b;
+  --bg-secondary: #191426;
+  --bg-surface: #211a30;
+  --bg-surface-hover: #29213b;
+  --bg-surface-translucent: rgba(33, 26, 48, 0.84);
+  --bg-overlay: rgba(8, 6, 14, 0.78);
+  --header-bg: rgba(16, 13, 27, 0.88);
+  --sheet-bg: #181326;
+  --sheet-watermark: rgba(244, 240, 232, 0.035);
+  --line-art-color: #d7bd79;
+  --line-art-opacity-top: 0.11;
+  --line-art-opacity-bottom: 0.085;
+
+  --accent-ink: #d7bd79;
+  --accent-ink-hover: #e9d9a9;
+  --accent-ink-text: #100d1b;
+  --accent-gold: #d7bd79;
+  --accent-gold-light: #e9d9a9;
+  --accent-gold-dark: #e9d9a9;
+  --accent-gold-soft: rgba(215, 189, 121, 0.14);
+  --accent-gold-border: rgba(215, 189, 121, 0.3);
+  --accent-rose: #d7bd79;
+
+  --text-primary: #f4f0e8;
+  --text-secondary: #b8b0c4;
+  --text-muted: #857c96;
+  --text-on-gold: #100d1b;
+
+  --border-subtle: rgba(244, 240, 232, 0.08);
+  --border-default: rgba(244, 240, 232, 0.15);
+  --border-strong: rgba(215, 189, 121, 0.36);
+
+  --status-success: #68c49a;
+  --status-success-bg: rgba(104, 196, 154, 0.14);
+  --status-warning: #e5b769;
+  --status-warning-bg: rgba(229, 183, 105, 0.15);
+  --status-danger: #e27878;
+  --status-danger-bg: rgba(226, 120, 120, 0.15);
+  --status-info: #8aaef0;
+  --status-info-bg: rgba(138, 174, 240, 0.14);
+
+  --shadow-sm: 0 4px 16px rgba(4, 2, 10, 0.32);
+  --shadow-md: 0 12px 32px rgba(4, 2, 10, 0.45);
+  --shadow-lg: 0 24px 64px rgba(4, 2, 10, 0.65);
+  --shadow-gold: 0 0 28px rgba(215, 189, 121, 0.18);
 }
