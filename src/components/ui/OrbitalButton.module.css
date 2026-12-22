@@ -1,0 +1,56 @@
+.orbital {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  color: var(--text-primary);
+  text-decoration: none;
+  padding-right: 28px;
+}
+
+.ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 240, 232, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    border-color var(--transition-base),
+    background-color var(--transition-base),
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.label {
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+  transition: color var(--transition-fast);
+}
+
+.arrow {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(244, 240, 232, 0.78);
+  display: inline-flex;
+  transition: transform var(--transition-base), color var(--transition-fast);
+}
+
+.orbital:hover .ring {
+  border-color: var(--accent-gold);
+  background: rgba(215, 189, 121, 0.08);
+  box-shadow: var(--shadow-gold);
+  transform: scale(1.04);
+}
+
+.orbital:hover .label {
+  color: var(--accent-gold-light);
+}
+
+.orbital:hover .arrow {
+  color: var(--accent-gold);
+  transform: translate(7px, -50%);
+}

@@ -1,12 +1,26 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { OrbitalButton } from "@/components/ui/OrbitalButton";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { BookCard } from "@/components/books/BookCard";
 import { NewsletterForm } from "@/components/public/NewsletterForm";
 import { getHomepageData } from "@/services/public/queries";
 import styles from "./public.module.css";
+
+const DEFAULT_GENRE_ROW_1 = [
+  { name: "Fantasy", slug: "fantasy" },
+  { name: "Zodiac Fiction", slug: "zodiac-fiction" },
+  { name: "Science-Fiction", slug: "science-fiction" },
+];
+
+const DEFAULT_GENRE_ROW_2 = [
+  { name: "Mythology", slug: "mythology" },
+  { name: "Epic Chronicles", slug: "epic-fiction" },
+  { name: "Young Adult", slug: "young-adult" },
+];
 
 export default async function HomePage() {
   const { sections, featuredBooks, latestBooks, featuredAuthors, genres, featuredUniverses } =
@@ -16,49 +30,136 @@ export default async function HomePage() {
     sections.some((s) => s.section_key === key && s.is_enabled);
   const getSection = (key: string) => sections.find((s) => s.section_key === key);
 
-  const heroBook = featuredBooks[0] ?? latestBooks[0];
+  const spotlightBook = featuredBooks[0] ?? latestBooks[0] ?? null;
+
+  const row1Genres =
+    genres.length >= 2 ? genres.slice(0, Math.ceil(genres.length / 2)) : DEFAULT_GENRE_ROW_1;
+  const row2Genres =
+    genres.length >= 2 ? genres.slice(Math.ceil(genres.length / 2)) : DEFAULT_GENRE_ROW_2;
 
   return (
     <div>
-      {/* 1. Premium Hero Section */}
+      {/* 1. COUTURE ARCHWAY HERO SECTION (Explora-Inspired Literary Composition) */}
       {isEnabled("hero") && (
-        <section className={`container ${styles.hero}`}>
-          <div>
-            <p className={styles.eyebrow}>
-              <Sparkles size={13} style={{ display: "inline", marginRight: "6px" }} />
-              {getSection("hero")?.subtitle ?? "Independent Literary Publishing House"}
-            </p>
-            <h1 className={styles.heroTitle}>
-              A UNIVERSE OF <span className={styles.goldText}>STORIES</span>
-            </h1>
-            <p className={styles.heroLead}>
-              Curating mythic worlds, serialized chronicles, and multi-author literary universes
-              from Sri Lanka to readers across the globe.
-            </p>
-            <div className={styles.heroCtas}>
-              <Button href="/catalogue" variant="primary" size="lg">
-                Explore Catalogue <ArrowRight size={16} />
-              </Button>
-              {heroBook && (
-                <Button href={`/books/${heroBook.slug}`} variant="orbital" size="lg">
-                  Discover {heroBook.title.split("–")[0]?.trim()} <ArrowRight size={14} />
-                </Button>
-              )}
+        <section className={styles.heroWrap}>
+          <div className={styles.heroNebula} aria-hidden="true" />
+          <div className={`container ${styles.hero}`}>
+            <div>
+              <p className={styles.eyebrow}>
+                ✦ {getSection("hero")?.subtitle ?? "Independent Literary Publishing House"}
+              </p>
+              <h1 className={styles.heroTitle}>
+                THE HOUSE OF
+                <br />
+                IMAGINATIVE
+                <br />
+                <span className={styles.goldText}>STORIES</span>
+              </h1>
+              <p className={styles.heroLead}>
+                Embark on a voyage across celestial realms, serialized chronicles, and multi-author
+                literary universes crafted in Sri Lanka for readers worldwide.
+              </p>
+              <div className={styles.heroCtas}>
+                <OrbitalButton href="/catalogue" label="Discover" />
+                {spotlightBook && (
+                  <Button href={`/read/${spotlightBook.slug}`} variant="ghost" size="md">
+                    Read 5-Chapter Preview <ArrowRight size={15} />
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div style={{ maxWidth: "340px", width: "100%", marginInline: "auto" }}>
-            {heroBook && <BookCard book={heroBook} />}
+            {/* Archway Portal + Floating Stars + Offset Secondary Arch */}
+            <div className={styles.archStage}>
+              <div className={styles.mainArch}>
+                <Image
+                  src="/art/hero-arch-main.jpg"
+                  alt="Yuverse Celestial Literary Portal"
+                  fill
+                  sizes="(max-width: 768px) 84vw, 390px"
+                  className={styles.archImg}
+                  priority
+                />
+              </div>
+
+              {/* Floating 4-Point Antique-Gold Stars */}
+              <div className={styles.starCluster} aria-hidden="true">
+                <svg className={styles.starLarge} width="32" height="32" viewBox="0 0 32 32" fill="none">
+                  <path d="M16 0L19.5 12.5L32 16L19.5 19.5L16 32L12.5 19.5L0 16L12.5 12.5L16 0Z" fill="currentColor" />
+                </svg>
+                <svg className={styles.starMid} width="16" height="16" viewBox="0 0 32 32" fill="none">
+                  <path d="M16 0L19.5 12.5L32 16L19.5 19.5L16 32L12.5 19.5L0 16L12.5 12.5L16 0Z" fill="currentColor" />
+                </svg>
+                <svg className={styles.starSmall} width="12" height="12" viewBox="0 0 32 32" fill="none">
+                  <path d="M16 0L19.5 12.5L32 16L19.5 19.5L16 32L12.5 19.5L0 16L12.5 12.5L16 0Z" fill="currentColor" />
+                </svg>
+              </div>
+
+              {/* Offset Secondary Mini-Arch */}
+              <Link
+                href={spotlightBook ? `/books/${spotlightBook.slug}` : "/catalogue"}
+                className={styles.miniArch}
+              >
+                <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+                  <circle cx="17" cy="17" r="14" stroke="#D7BD79" strokeWidth="1" strokeDasharray="3 3" />
+                  <path d="M17 5L19.2 14.8L29 17L19.2 19.2L17 29L14.8 19.2L5 17L14.8 14.8L17 5Z" fill="#E9D9A9" />
+                </svg>
+                <span className={styles.miniArchLabel}>
+                  {spotlightBook ? "Featured Volume" : "Digital Editions"}
+                </span>
+                <span className={styles.miniArchTitle}>
+                  {spotlightBook ? spotlightBook.title : "Explore Catalogue"}
+                </span>
+              </Link>
+            </div>
           </div>
         </section>
       )}
 
-      {/* 5. Explore Literary Genres (Editorial Strip) */}
-      {isEnabled("genres_strip") && genres.length > 0 && (
-        <section className={styles.genreBand} aria-label="Explore Literary Genres">
-          <div className={styles.genreTrack}>
-            {genres.map((genre) => (
-              <Link key={genre.id} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
+      {/* 2. EDITORIAL "WHO WE ARE" SPLIT (Clean Asymmetric Typography, Zero Heavy Boxes) */}
+      {isEnabled("about_house") && (
+        <section className={`container ${styles.section}`}>
+          <div className={styles.editorialSplit}>
+            <div>
+              <h2 className={styles.sectionTitleGold}>
+                {getSection("about_house")?.title ?? "WHO WE ARE"}
+              </h2>
+            </div>
+            <div className={styles.editorialProse}>
+              <p className={styles.bodyCopy}>
+                Yuverse is an independent digital publishing house devoted to imaginative,
+                celestial, and speculative literature. Our editorial line is placed under the sign
+                of world-building—where every edition is treated as a collector&apos;s artifact.
+              </p>
+              <p className={styles.bodyCopy}>
+                Paired with spoiler-safe character encyclopedias, independent five-chapter previews,
+                and a serene online reading sanctuary, Yuverse connects Sri Lankan and international
+                authors directly with readers in both LKR and USD.
+              </p>
+              <div>
+                <Button href="/about" variant="orbital" size="sm">
+                  Our Manifesto <ArrowRight size={14} />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3. FULL-BLEED DUAL-ROW OVERSIZED SERIF GENRE MARQUEE */}
+      {isEnabled("genres_strip") && (
+        <section className={styles.genreMarqueeWrap} aria-label="Explore Literary Genres">
+          <div className={styles.genreRow}>
+            {row1Genres.map((genre) => (
+              <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
+                <span>{genre.name}</span>
+                <span className={styles.genreStar} aria-hidden="true">✦</span>
+              </Link>
+            ))}
+          </div>
+          <div className={styles.genreRow}>
+            {row2Genres.map((genre) => (
+              <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
                 <span>{genre.name}</span>
                 <span className={styles.genreStar} aria-hidden="true">✦</span>
               </Link>
@@ -67,51 +168,44 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 2. Featured Publications */}
-      {isEnabled("featured_publications") && featuredBooks.length > 0 && (
+      {/* 4. NEW RELEASE SPOTLIGHT WITH ROTATING STAMP (Explora ADRIEL Signature) */}
+      {spotlightBook && (
         <section className={`container ${styles.section}`}>
-          <div className={styles.sectionHead}>
-            <div>
-              <p className={styles.eyebrow}>✦ Curated Editions</p>
-              <h2 className={styles.sectionTitle}>
-                {getSection("featured_publications")?.title ?? "Featured Publications"}
-              </h2>
-              <p className={styles.sectionSubtitle}>
-                {getSection("featured_publications")?.subtitle}
-              </p>
+          <div className={styles.releaseSpotlight}>
+            <div className={styles.medallionWrap}>
+              <svg className={styles.rotatingStamp} viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <path
+                    id="yuverse-stamp-circle"
+                    d="M 60, 60 m -44, 0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
+                  />
+                </defs>
+                <text fill="currentColor" fontSize="9.5" letterSpacing="4.5" fontFamily="Manrope, sans-serif">
+                  <textPath href="#yuverse-stamp-circle">
+                    NEW RELEASE ✦ NEW RELEASE ✦ NEW RELEASE ✦
+                  </textPath>
+                </text>
+              </svg>
+              <div style={{ width: "260px" }}>
+                <BookCard book={spotlightBook} />
+              </div>
             </div>
-            <Button href="/catalogue?featured=true" variant="orbital" size="sm">
-              View All <ArrowRight size={14} />
-            </Button>
-          </div>
-          <div className={styles.bookGrid}>
-            {featuredBooks.map((book) => (
-              <BookCard key={book.id} book={book} />
-            ))}
-          </div>
-        </section>
-      )}
 
-      {/* 7. Publishing House Introduction */}
-      {isEnabled("about_house") && (
-        <section className={styles.sectionAlt}>
-          <div className={`container ${styles.twoCol}`}>
             <div>
-              <p className={styles.eyebrow}>✦ Publishing House</p>
-              <h2 className={styles.sectionTitle}>
-                {getSection("about_house")?.title ?? "Who We Are"}
-              </h2>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              <p className={styles.bodyCopy}>
-                Yuverse is an independent digital publishing house dedicated to speculative,
-                celestial, and literary fiction. Every volume is crafted with editorial care,
-                character encyclopedias, five-chapter free previews, and a distraction-free online
-                reading experience.
+              <p className={styles.eyebrow}>✦ Spotlight Edition</p>
+              <h2 className={styles.sectionTitleGold}>{spotlightBook.title}</h2>
+              <p style={{ marginTop: "0.5rem", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
+                {spotlightBook.authors.map((a) => a.pen_name).join(", ")}
               </p>
-              <div>
-                <Button href="/about" variant="orbital" size="sm">
-                  Our Story <ArrowRight size={14} />
+              <p className={styles.bodyCopy} style={{ marginTop: "1.25rem", maxWidth: "560px" }}>
+                {spotlightBook.full_synopsis?.split("\n\n")[0] || spotlightBook.short_description}
+              </p>
+              <div style={{ marginTop: "2rem", display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center" }}>
+                <Button href={`/books/${spotlightBook.slug}`} variant="primary">
+                  Explore Edition <ArrowRight size={15} />
+                </Button>
+                <Button href={`/read/${spotlightBook.slug}`} variant="outline">
+                  Read Free Preview
                 </Button>
               </div>
             </div>
@@ -119,7 +213,31 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 3. Latest Releases */}
+      {/* 5. FEATURED PUBLICATIONS (3D Collector Hardcover Grid) */}
+      {isEnabled("featured_publications") && featuredBooks.length > 0 && (
+        <section className={styles.sectionAlt}>
+          <div className="container">
+            <div className={styles.sectionHead}>
+              <div>
+                <p className={styles.eyebrow}>✦ Collector&apos;s Catalogue</p>
+                <h2 className={styles.sectionTitle}>
+                  {getSection("featured_publications")?.title ?? "Featured Publications"}
+                </h2>
+              </div>
+              <Button href="/catalogue?featured=true" variant="orbital" size="sm">
+                View All <ArrowRight size={14} />
+              </Button>
+            </div>
+            <div className={styles.bookGrid}>
+              {featuredBooks.map((book) => (
+                <BookCard key={book.id} book={book} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6. LATEST RELEASES */}
       {isEnabled("latest_releases") && latestBooks.length > 0 && (
         <section className={`container ${styles.section}`}>
           <div className={styles.sectionHead}>
@@ -130,7 +248,7 @@ export default async function HomePage() {
               </h2>
             </div>
             <Button href="/catalogue" variant="orbital" size="sm">
-              Browse Catalogue <ArrowRight size={14} />
+              Full Catalogue <ArrowRight size={14} />
             </Button>
           </div>
           <div className={styles.bookGrid}>
@@ -141,7 +259,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 6. Featured Fictional Universes */}
+      {/* 7. FICTIONAL UNIVERSES */}
       {isEnabled("featured_universes") && featuredUniverses.length > 0 && (
         <section className={styles.sectionAlt}>
           <div className="container">
@@ -183,7 +301,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 4. Featured Authors */}
+      {/* 8. FEATURED AUTHORS */}
       {isEnabled("featured_authors") && featuredAuthors.length > 0 && (
         <section className={`container ${styles.section}`}>
           <div className={styles.sectionHead}>
@@ -225,7 +343,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 8. Author Submission Invitation */}
+      {/* 9. AUTHOR SUBMISSION INVITATION */}
       {isEnabled("author_invitation") && (
         <section className={`container ${styles.section}`}>
           <Card variant="translucent" padding="lg">
@@ -236,14 +354,14 @@ export default async function HomePage() {
                   {getSection("author_invitation")?.title ?? "Publish With Yuverse"}
                 </h2>
                 <p className={styles.bodyCopy} style={{ marginTop: "0.75rem" }}>
-                  Join a curated multi-author publishing house with dedicated author dashboards,
-                  transparent LKR &amp; USD royalty statements, and full creative world-building
-                  tools.
+                  Join an independent literary house with a private Author Studio, character
+                  encyclopedias, dual-currency LKR &amp; USD distribution, and transparent royalty
+                  statements.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
                 <Button href="/submissions" variant="primary" size="lg">
-                  Submission Guidelines <ArrowRight size={16} />
+                  Submit a Manuscript <ArrowRight size={16} />
                 </Button>
                 <Button href="/contact" variant="outline" size="lg">
                   Contact Editorial
@@ -254,7 +372,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 9. Newsletter Subscription */}
+      {/* 10. NEWSLETTER SUBSCRIPTION */}
       {isEnabled("newsletter") && (
         <section className={styles.sectionAlt}>
           <div className={`container ${styles.newsletterBox}`}>

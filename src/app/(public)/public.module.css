@@ -1,10 +1,10 @@
 .section {
-  padding-block: var(--space-16);
+  padding-block: var(--space-20);
 }
 
 .sectionAlt {
-  padding-block: var(--space-16);
-  background: rgba(25, 20, 38, 0.45);
+  padding-block: var(--space-20);
+  background: linear-gradient(180deg, rgba(25, 20, 38, 0.36) 0%, rgba(16, 13, 27, 0.72) 100%);
   border-block: 1px solid var(--border-subtle);
 }
 
@@ -19,15 +19,25 @@
 
 .eyebrow {
   font-size: var(--text-xs);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--accent-gold);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .sectionTitle {
-  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 400;
+  letter-spacing: 0.06em;
   color: var(--text-primary);
+}
+
+.sectionTitleGold {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-gold-light);
 }
 
 .sectionSubtitle {
@@ -37,63 +47,234 @@
   max-width: 580px;
 }
 
-/* Hero */
+/* ============================================================================
+ * EXPLORA-CALIBER ARCHWAY HERO COMPOSITION
+ * ============================================================================ */
+.heroWrap {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+}
+
+.heroNebula {
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1100px, 120vw);
+  height: 760px;
+  background:
+    radial-gradient(ellipse at 52% 45%, rgba(110, 74, 178, 0.28) 0%, transparent 56%),
+    radial-gradient(ellipse at 72% 30%, rgba(215, 189, 121, 0.1) 0%, transparent 42%);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .hero {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1.05fr 1fr;
   align-items: center;
   gap: var(--space-12);
-  padding-block: var(--space-20);
 }
 
 .heroTitle {
-  font-size: var(--text-5xl);
-  line-height: 1.04;
-  letter-spacing: 0.04em;
+  font-size: clamp(2.8rem, 5.4vw, 4.65rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
 }
 
 .goldText {
-  color: var(--accent-gold);
+  color: var(--accent-gold-light);
 }
 
 .heroLead {
   margin-top: var(--space-6);
-  max-width: 540px;
-  font-size: var(--text-lg);
+  max-width: 440px;
+  font-size: var(--text-base);
+  line-height: 1.75;
   color: var(--text-secondary);
 }
 
 .heroCtas {
-  margin-top: var(--space-8);
+  margin-top: var(--space-10);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-8);
 }
 
-/* Genre Editorial Strip */
-.genreBand {
+/* Center-Right Archway Portal Composition */
+.archStage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-right: var(--space-8);
+  padding-bottom: var(--space-4);
+}
+
+.mainArch {
+  position: relative;
+  width: min(390px, 84vw);
+  aspect-ratio: 3 / 4;
+  border-radius: 260px 260px 10px 10px;
+  overflow: hidden;
+  border: 1px solid rgba(215, 189, 121, 0.34);
+  box-shadow:
+    0 28px 70px rgba(4, 2, 10, 0.72),
+    0 0 60px rgba(124, 88, 196, 0.28);
+  background: var(--bg-surface);
+}
+
+.mainArch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 58%, rgba(16, 13, 27, 0.58) 100%);
+  pointer-events: none;
+}
+
+.archImg {
+  object-fit: cover;
+  object-position: center top;
+  transition: transform 700ms var(--ease-editorial);
+}
+
+.mainArch:hover .archImg {
+  transform: scale(1.035);
+}
+
+/* Secondary Offset Mini-Arch Portal */
+.miniArch {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 158px;
+  aspect-ratio: 3 / 3.8;
+  border-radius: 120px 120px 12px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(215, 189, 121, 0.42);
+  background:
+    radial-gradient(circle at 50% 32%, rgba(215, 189, 121, 0.24), transparent 58%),
+    radial-gradient(circle at 40% 80%, rgba(114, 72, 168, 0.44), transparent 62%),
+    linear-gradient(160deg, #251d3a 0%, #100d1b 100%);
+  box-shadow: var(--shadow-lg), var(--shadow-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-4);
+  text-decoration: none;
+  transition: transform var(--transition-base), border-color var(--transition-base);
+}
+
+.miniArch:hover {
+  transform: translateY(-6px);
+  border-color: var(--accent-gold);
+}
+
+.miniArchLabel {
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  margin-top: var(--space-2);
+}
+
+.miniArchTitle {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--text-primary);
+  margin-top: 4px;
+  line-height: 1.25;
+}
+
+/* Floating Antique-Gold 4-Point Stars (Explora Hero Signature) */
+.starCluster {
+  position: absolute;
+  top: 16%;
+  right: 2%;
+  width: 96px;
+  height: 110px;
+  pointer-events: none;
+}
+
+.starLarge {
+  position: absolute;
+  left: 8px;
+  top: 28px;
+  color: #f0dfa8;
+  animation: twinkle 4.2s ease-in-out infinite;
+}
+
+.starMid {
+  position: absolute;
+  right: 12px;
+  top: 4px;
+  color: var(--accent-gold);
+  animation: twinkle 3.4s ease-in-out infinite 1.1s;
+}
+
+.starSmall {
+  position: absolute;
+  right: 18px;
+  bottom: 8px;
+  color: #e9d9a9;
+  animation: twinkle 5s ease-in-out infinite 0.5s;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+}
+
+/* ============================================================================
+ * DUAL-ROW FULL-BLEED OVERSIZED SERIF GENRE MARQUEE
+ * ============================================================================ */
+.genreMarqueeWrap {
+  padding-block: var(--space-12);
   border-block: 1px solid var(--border-subtle);
-  background: rgba(25, 20, 38, 0.62);
-  padding-block: var(--space-6);
+  background: rgba(18, 14, 30, 0.58);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.genreTrack {
+.genreRow {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: var(--space-6);
   padding-inline: var(--space-6);
 }
 
 .genreLink {
   font-family: var(--font-serif);
-  font-size: clamp(1.15rem, 2.2vw, 1.75rem);
-  letter-spacing: 0.1em;
+  font-size: clamp(1.75rem, 4.2vw, 3.5rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-primary);
+  color: rgba(244, 240, 232, 0.92);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-6);
+  line-height: 1.1;
+  transition: color var(--transition-fast);
 }
 
 .genreLink:hover {
@@ -102,14 +283,64 @@
 
 .genreStar {
   color: var(--accent-gold);
-  font-size: 0.9rem;
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
 }
 
-/* Grids */
+/* ============================================================================
+ * NEW RELEASE CIRCULAR MEDALLION + ROTATING STAMP (Explora ADRIEL Signature)
+ * ============================================================================ */
+.releaseSpotlight {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.medallionWrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.rotatingStamp {
+  position: absolute;
+  top: -18px;
+  left: 6%;
+  width: 118px;
+  height: 118px;
+  z-index: 4;
+  color: var(--accent-gold-light);
+  animation: slowSpin 24s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes slowSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Editorial Asymmetric Split ("Who We Are") */
+.editorialSplit {
+  display: grid;
+  grid-template-columns: 0.78fr 1.22fr;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.editorialProse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 600px;
+}
+
+/* Grids & Shared Public Page Styles */
 .bookGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: var(--space-8);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-10);
 }
 
 .cardGrid3 {
@@ -139,17 +370,18 @@
 }
 
 .avatarCircle {
-  width: 76px;
-  height: 76px;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
   flex-shrink: 0;
   background: linear-gradient(145deg, #2b2140, #161124);
   border: 1px solid var(--accent-gold-border);
+  box-shadow: var(--shadow-gold);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-serif);
-  font-size: 1.75rem;
+  font-size: 1.85rem;
   color: var(--accent-gold-light);
   overflow: hidden;
 }
@@ -178,7 +410,7 @@
 .bodyCopy {
   color: var(--text-secondary);
   font-size: var(--text-base);
-  line-height: 1.78;
+  line-height: 1.8;
 }
 
 .metaSpecList {
@@ -218,13 +450,19 @@
 
 @media (max-width: 960px) {
   .hero,
+  .editorialSplit,
+  .releaseSpotlight,
   .twoCol,
   .bookDetailGrid,
   .filterBar {
     grid-template-columns: 1fr;
   }
 
-  .hero {
-    padding-block: var(--space-12);
+  .archStage {
+    padding-right: 0;
+  }
+
+  .miniArch {
+    width: 126px;
   }
 }
