@@ -146,22 +146,26 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 3. FULL-BLEED DUAL-ROW OVERSIZED SERIF GENRE MARQUEE */}
+      {/* 3. DUAL-ROW EDITORIAL SERIF GENRE STRIP */}
       {isEnabled("genres_strip") && (
         <section className={styles.genreMarqueeWrap} aria-label="Explore Literary Genres">
           <div className={styles.genreRow}>
-            {row1Genres.map((genre) => (
+            {row1Genres.map((genre, idx) => (
               <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
                 <span>{genre.name}</span>
-                <span className={styles.genreStar} aria-hidden="true">✦</span>
+                {idx < row1Genres.length - 1 && (
+                  <span className={styles.genreStar} aria-hidden="true">✦</span>
+                )}
               </Link>
             ))}
           </div>
           <div className={styles.genreRow}>
-            {row2Genres.map((genre) => (
+            {row2Genres.map((genre, idx) => (
               <Link key={genre.slug} href={`/catalogue?genre=${genre.slug}`} className={styles.genreLink}>
                 <span>{genre.name}</span>
-                <span className={styles.genreStar} aria-hidden="true">✦</span>
+                {idx < row2Genres.length - 1 && (
+                  <span className={styles.genreStar} aria-hidden="true">✦</span>
+                )}
               </Link>
             ))}
           </div>
