@@ -1,0 +1,684 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSupabasePublicEnv } from "@/lib/supabase/env";
+import { assertServerPermission } from "@/lib/permissions/rbac";
+import { recordAuditLog } from "@/lib/utils/audit";
+import {
+  authorFormSchema,
+  bookFormSchema,
+  bookStatusReviewSchema,
+  characterFormSchema,
+  homepageSectionSchema,
+  reviewModerationSchema,
+  roleAssignmentSchema,
+  royaltyAgreementSchema,
+  seriesFormSchema,
+  siteSettingUpdateSchema,
+  universeFormSchema,
+} from "@/lib/validation/cms";
+import type { ActionResult } from "@/types/domain";
+
+function unconfiguredResult(): ActionResult {
+  return {
+    success: false,
+    message:
+      "Supabase is not configured yet. Copy .env.example to .env.local and run migrations to save live CMS changes.",
+  };
+}
+
+export async function upsertBookAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:write");
+  const parsed = bookFormSchema.safeParse({
+    id: formData.get("id") || undefined,
+    title: formData.get("title"),
+    subtitle: formData.get("subtitle") || "",
+    slug: formData.get("slug"),
+    shortDescription: formData.get("shortDescription"),
+    fullSynopsis: formData.get("fullSynopsis") || "",
+    coverImageUrl: formData.get("coverImageUrl") || "",
+    language: formData.get("language") || "English",
+    isbn: formData.get("isbn") || "",
+    edition: formData.get("edition") || "First Edition",
+    publicationDate: formData.get("publicationDate") || "",
+    pageCount: formData.get("pageCount") || undefined,
+    universeId: formData.get("universeId") || "",
+    primaryAuthorId: formData.get("primaryAuthorId") || "",
+    priceLkr: formData.get("priceLkr"),
+    priceUsd: formData.get("priceUsd"),
+    isFeatured: formData.get("isFeatured") === "on",
+    seoTitle: formData.get("seoTitle") || "",
+    seoDescription: formData.get("seoDescription") || "",
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please fix the highlighted fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const payload = {
+    title: parsed.data.title,
+    subtitle: parsed.data.subtitle || null,
+    slug: parsed.data.slug,
+    short_description: parsed.data.shortDescription,
+    full_synopsis: parsed.data.fullSynopsis || null,
+    cover_image_url: parsed.data.coverImageUrl || null,
+    language: parsed.data.language,
+    isbn: parsed.data.isbn || null,
+    edition: parsed.data.edition,
+    publication_date: parsed.data.publicationDate || null,
+    page_count: parsed.data.pageCount ?? null,
+    universe_id: parsed.data.universeId || null,
+    is_featured: parsed.data.isFeatured,
+    seo_title: parsed.data.seoTitle || null,
+    seo_description: parsed.data.seoDescription || null,
+  };
+
+  let bookId = parsed.data.id;
+  if (bookId) {
+    const { error } = await supabase.from("books").update(payload).eq("id", bookId);
+    if (error) return { success: false, message: error.message };
+  } else {
+    const { data, error } = await supabase
+      .from("books")
+      .insert({ ...payload, created_by: actor.id, status: "draft" })
+      .select("id")
+      .single();
+    if (error || !data) return { success: false, message: error?.message ?? "Failed to create book." };
+    bookId = data.id;
+  }
+
+  if (parsed.data.primaryAuthorId) {
+    await supabase.from("book_authors").upsert(
+      {
+        book_id: bookId,
+        author_id: parsed.data.primaryAuthorId,
+        role: "primary_author",
+        display_order: 1,
+      },
+      { onConflict: "book_id,author_id" },
+    );
+  }
+
+  // Upsert LKR & USD active prices
+  for (const [currency, amount] of [
+    ["LKR", parsed.data.priceLkr],
+    ["USD", parsed.data.priceUsd],
+  ] as const) {
+    await supabase
+      .from("book_prices")
+      .update({ is_active: false })
+      .eq("book_id", bookId)
+      .eq("currency", currency)
+      .eq("is_active", true);
+
+    await supabase.from("book_prices").insert({
+      book_id: bookId,
+      currency,
+      amount,
+      is_active: true,
+    });
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: parsed.data.id ? "book.updated" : "book.created",
+    entityType: "books",
+    entityId: bookId,
+    afterState: payload,
+  });
+
+  revalidatePath("/admin/books");
+  revalidatePath("/admin/dashboard");
+  return { success: true, message: "Publication saved successfully." };
+}
+
+export async function reviewBookStatusAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:approve");
+  const parsed = bookStatusReviewSchema.safeParse({
+    bookId: formData.get("bookId"),
+    status: formData.get("status"),
+    reviewNotes: formData.get("reviewNotes") || "",
+  });
+
+  if (!parsed.success) {
+    return { success: false, message: "Invalid publication status transition." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const now = new Date().toISOString();
+  const updates: Record<string, unknown> = {
+    status: parsed.data.status,
+    review_notes: parsed.data.reviewNotes || null,
+  };
+  if (parsed.data.status === "approved" || parsed.data.status === "published") {
+    updates.approved_by = actor.id;
+    updates.approved_at = now;
+  }
+  if (parsed.data.status === "published") {
+    updates.published_at = now;
+  }
+
+  const { error } = await supabase.from("books").update(updates).eq("id", parsed.data.bookId);
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: `book.status.${parsed.data.status}`,
+    entityType: "books",
+    entityId: parsed.data.bookId,
+    afterState: updates,
+  });
+
+  revalidatePath("/admin/books");
+  revalidatePath("/admin/dashboard");
+  return { success: true, message: `Publication marked as ${parsed.data.status}.` };
+}
+
+export async function upsertAuthorAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("authors:manage");
+
+  const parsed = authorFormSchema.safeParse({
+    id: formData.get("id") || undefined,
+    penName: formData.get("penName"),
+    slug: formData.get("slug"),
+    shortBio: formData.get("shortBio") || "",
+    fullBio: formData.get("fullBio") || "",
+    portraitUrl: formData.get("portraitUrl") || "",
+    country: formData.get("country") || "",
+    websiteUrl: formData.get("websiteUrl") || "",
+    isFeatured: formData.get("isFeatured") === "on",
+    isVerified: formData.get("isVerified") === "on",
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please review the author form fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const payload = {
+    pen_name: parsed.data.penName,
+    slug: parsed.data.slug,
+    short_bio: parsed.data.shortBio || null,
+    full_bio: parsed.data.fullBio || null,
+    portrait_url: parsed.data.portraitUrl || null,
+    country: parsed.data.country || null,
+    website_url: parsed.data.websiteUrl || null,
+    is_featured: parsed.data.isFeatured,
+    is_verified: parsed.data.isVerified,
+  };
+
+  const { data, error } = parsed.data.id
+    ? await supabase.from("authors").update(payload).eq("id", parsed.data.id).select("id").single()
+    : await supabase.from("authors").insert(payload).select("id").single();
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: parsed.data.id ? "author.updated" : "author.created",
+    entityType: "authors",
+    entityId: data?.id ?? null,
+    afterState: payload,
+  });
+
+  revalidatePath("/admin/authors");
+  return { success: true, message: "Author profile saved." };
+}
+
+export async function upsertCharacterAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("characters:manage");
+
+  const parsed = characterFormSchema.safeParse({
+    id: formData.get("id") || undefined,
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    universeId: formData.get("universeId") || "",
+    bookId: formData.get("bookId") || "",
+    portraitUrl: formData.get("portraitUrl") || "",
+    shortDescription: formData.get("shortDescription") || "",
+    biography: formData.get("biography") || "",
+    role: formData.get("role") || "supporting",
+    zodiacSign: formData.get("zodiacSign") || "",
+    element: formData.get("element") || "",
+    powers: formData.get("powers") || "",
+    personality: formData.get("personality") || "",
+    isSpoiler: formData.get("isSpoiler") === "on",
+    displayOrder: formData.get("displayOrder") || 0,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please check the character details.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const payload = {
+    name: parsed.data.name,
+    slug: parsed.data.slug,
+    universe_id: parsed.data.universeId || null,
+    portrait_url: parsed.data.portraitUrl || null,
+    short_description: parsed.data.shortDescription || null,
+    biography: parsed.data.biography || null,
+    role: parsed.data.role,
+    zodiac_sign: parsed.data.zodiacSign || null,
+    element: parsed.data.element || null,
+    powers: parsed.data.powers || null,
+    personality: parsed.data.personality || null,
+    is_spoiler: parsed.data.isSpoiler,
+    display_order: parsed.data.displayOrder,
+  };
+
+  const { data, error } = parsed.data.id
+    ? await supabase
+        .from("characters")
+        .update(payload)
+        .eq("id", parsed.data.id)
+        .select("id")
+        .single()
+    : await supabase
+        .from("characters")
+        .insert({ ...payload, created_by: actor.id })
+        .select("id")
+        .single();
+
+  if (error || !data) return { success: false, message: error?.message ?? "Save failed." };
+
+  if (parsed.data.bookId) {
+    await supabase.from("character_books").upsert({
+      character_id: data.id,
+      book_id: parsed.data.bookId,
+      role_in_book: parsed.data.role,
+      display_order: parsed.data.displayOrder,
+    });
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: parsed.data.id ? "character.updated" : "character.created",
+    entityType: "characters",
+    entityId: data.id,
+    afterState: payload,
+  });
+
+  revalidatePath("/admin/characters");
+  return { success: true, message: "Character saved." };
+}
+
+export async function upsertUniverseAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("taxonomy:manage");
+
+  const parsed = universeFormSchema.safeParse({
+    id: formData.get("id") || undefined,
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    tagline: formData.get("tagline") || "",
+    description: formData.get("description") || "",
+    bannerUrl: formData.get("bannerUrl") || "",
+    isFeatured: formData.get("isFeatured") === "on",
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please check the universe fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const payload = {
+    name: parsed.data.name,
+    slug: parsed.data.slug,
+    tagline: parsed.data.tagline || null,
+    description: parsed.data.description || null,
+    banner_url: parsed.data.bannerUrl || null,
+    is_featured: parsed.data.isFeatured,
+  };
+
+  const { data, error } = parsed.data.id
+    ? await supabase
+        .from("universes")
+        .update(payload)
+        .eq("id", parsed.data.id)
+        .select("id")
+        .single()
+    : await supabase
+        .from("universes")
+        .insert({ ...payload, created_by: actor.id })
+        .select("id")
+        .single();
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: parsed.data.id ? "universe.updated" : "universe.created",
+    entityType: "universes",
+    entityId: data?.id ?? null,
+    afterState: payload,
+  });
+
+  revalidatePath("/admin/universes");
+  return { success: true, message: "Fictional universe saved." };
+}
+
+export async function upsertSeriesAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("taxonomy:manage");
+
+  const parsed = seriesFormSchema.safeParse({
+    id: formData.get("id") || undefined,
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    universeId: formData.get("universeId") || "",
+    description: formData.get("description") || "",
+    isFeatured: formData.get("isFeatured") === "on",
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please check the series fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const payload = {
+    name: parsed.data.name,
+    slug: parsed.data.slug,
+    universe_id: parsed.data.universeId || null,
+    description: parsed.data.description || null,
+    is_featured: parsed.data.isFeatured,
+  };
+
+  const { data, error } = parsed.data.id
+    ? await supabase.from("series").update(payload).eq("id", parsed.data.id).select("id").single()
+    : await supabase
+        .from("series")
+        .insert({ ...payload, created_by: actor.id })
+        .select("id")
+        .single();
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: parsed.data.id ? "series.updated" : "series.created",
+    entityType: "series",
+    entityId: data?.id ?? null,
+    afterState: payload,
+  });
+
+  revalidatePath("/admin/series");
+  return { success: true, message: "Book series saved." };
+}
+
+export async function moderateReviewAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("reviews:moderate");
+
+  const parsed = reviewModerationSchema.safeParse({
+    reviewId: formData.get("reviewId"),
+    status: formData.get("status"),
+  });
+  if (!parsed.success) return { success: false, message: "Invalid moderation action." };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("reviews")
+    .update({
+      status: parsed.data.status,
+      moderated_by: actor.id,
+      moderated_at: new Date().toISOString(),
+    })
+    .eq("id", parsed.data.reviewId);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: `review.${parsed.data.status}`,
+    entityType: "reviews",
+    entityId: parsed.data.reviewId,
+  });
+
+  revalidatePath("/admin/reviews");
+  return { success: true, message: `Review marked as ${parsed.data.status}.` };
+}
+
+export async function createRoyaltyAgreementAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("royalties:manage");
+
+  const parsed = royaltyAgreementSchema.safeParse({
+    bookId: formData.get("bookId"),
+    authorId: formData.get("authorId"),
+    contractReference: formData.get("contractReference"),
+    platformSharePct: formData.get("platformSharePct"),
+    authorPoolSharePct: formData.get("authorPoolSharePct"),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Invalid royalty agreement details.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("royalty_agreements")
+    .insert({
+      book_id: parsed.data.bookId,
+      author_id: parsed.data.authorId,
+      contract_reference: parsed.data.contractReference,
+      platform_share_pct: parsed.data.platformSharePct,
+      author_pool_share_pct: parsed.data.authorPoolSharePct,
+      status: "draft",
+      approved_by: actor.id,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "royalty_agreement.created",
+    entityType: "royalty_agreements",
+    entityId: data?.id ?? null,
+    afterState: parsed.data,
+  });
+
+  revalidatePath("/admin/royalties");
+  return {
+    success: true,
+    message: "Draft royalty agreement created. Validate 100% author pool before activation.",
+  };
+}
+
+export async function updateHomepageSectionAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("cms:homepage");
+
+  const parsed = homepageSectionSchema.safeParse({
+    id: formData.get("id"),
+    title: formData.get("title"),
+    subtitle: formData.get("subtitle") || "",
+    displayOrder: formData.get("displayOrder"),
+    isEnabled: formData.get("isEnabled") === "on",
+  });
+
+  if (!parsed.success) return { success: false, message: "Invalid homepage section settings." };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("homepage_sections")
+    .update({
+      title: parsed.data.title,
+      subtitle: parsed.data.subtitle || null,
+      display_order: parsed.data.displayOrder,
+      is_enabled: parsed.data.isEnabled,
+      updated_by: actor.id,
+    })
+    .eq("id", parsed.data.id);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "homepage_section.updated",
+    entityType: "homepage_sections",
+    entityId: parsed.data.id,
+    afterState: parsed.data,
+  });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/");
+  return { success: true, message: "Homepage section updated." };
+}
+
+export async function updateSiteSettingAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("settings:manage");
+
+  const parsed = siteSettingUpdateSchema.safeParse({
+    key: formData.get("key"),
+    valueJson: formData.get("valueJson"),
+  });
+  if (!parsed.success) return { success: false, message: "Invalid setting payload." };
+
+  let parsedValue: unknown;
+  try {
+    parsedValue = JSON.parse(parsed.data.valueJson);
+  } catch {
+    return { success: false, message: "Setting value must be valid JSON." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("site_settings")
+    .update({ value: parsedValue, updated_by: actor.id })
+    .eq("key", parsed.data.key);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "site_setting.updated",
+    entityType: "site_settings",
+    afterState: { key: parsed.data.key, value: parsedValue },
+  });
+
+  revalidatePath("/admin/settings");
+  return { success: true, message: `Updated setting ${parsed.data.key}.` };
+}
+
+export async function manageUserRoleAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("users:manage_roles");
+
+  const parsed = roleAssignmentSchema.safeParse({
+    userId: formData.get("userId"),
+    roleSlug: formData.get("roleSlug"),
+    operation: formData.get("operation"),
+  });
+  if (!parsed.success) return { success: false, message: "Invalid role assignment request." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: roleRow } = await supabase
+    .from("roles")
+    .select("id")
+    .eq("slug", parsed.data.roleSlug)
+    .single();
+
+  if (!roleRow) return { success: false, message: "Role not found." };
+
+  if (parsed.data.operation === "assign") {
+    const { error } = await supabase
+      .from("user_roles")
+      .upsert(
+        { user_id: parsed.data.userId, role_id: roleRow.id, assigned_by: actor.id },
+        { onConflict: "user_id,role_id" },
+      );
+    if (error) return { success: false, message: error.message };
+  } else {
+    if (parsed.data.roleSlug === "super_admin") {
+      const { count } = await supabase
+        .from("user_roles")
+        .select("id", { count: "exact", head: true })
+        .eq("role_id", roleRow.id);
+      if ((count ?? 0) <= 1) {
+        return { success: false, message: "Cannot revoke the last remaining Super Admin." };
+      }
+    }
+    const { error } = await supabase
+      .from("user_roles")
+      .delete()
+      .eq("user_id", parsed.data.userId)
+      .eq("role_id", roleRow.id);
+    if (error) return { success: false, message: error.message };
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: `user_role.${parsed.data.operation}`,
+    entityType: "user_roles",
+    entityId: parsed.data.userId,
+    afterState: parsed.data,
+  });
+
+  revalidatePath("/admin/roles");
+  return { success: true, message: "User role updated." };
+}

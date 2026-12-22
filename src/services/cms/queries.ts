@@ -1,0 +1,415 @@
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSupabasePublicEnv } from "@/lib/supabase/env";
+import type { CurrencyCode, PublicationStatus } from "@/types/domain";
+import {
+  DEV_AUTHORS,
+  DEV_BOOKS,
+  DEV_CHARACTERS,
+  DEV_HOMEPAGE_SECTIONS,
+  DEV_SERIES,
+  DEV_SITE_SETTINGS,
+  DEV_UNIVERSES,
+} from "./dev-data";
+
+export interface AdminDashboardStats {
+  isDevFallback: boolean;
+  totalBooks: number;
+  publishedBooks: number;
+  draftBooks: number;
+  pendingApprovals: number;
+  totalAuthors: number;
+  registeredReaders: number;
+  totalOrders: number;
+  grossRevenueLkr: number;
+  grossRevenueUsd: number;
+  totalRefunds: number;
+  outstandingEarningsLkr: number;
+  outstandingEarningsUsd: number;
+}
+
+export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) {
+    return {
+      isDevFallback: true,
+      totalBooks: DEV_BOOKS.length,
+      publishedBooks: 1,
+      draftBooks: 0,
+      pendingApprovals: 0,
+      totalAuthors: DEV_AUTHORS.length,
+      registeredReaders: 0,
+      totalOrders: 0,
+      grossRevenueLkr: 0,
+      grossRevenueUsd: 0,
+      totalRefunds: 0,
+      outstandingEarningsLkr: 0,
+      outstandingEarningsUsd: 0,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  const [booksRes, authorsRes, readersRes, ordersRes, ledgerRes] = await Promise.all([
+    supabase.from("books").select("status").is("deleted_at", null),
+    supabase.from("authors").select("id", { count: "exact", head: true }).is("deleted_at", null),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).is("deleted_at", null),
+    supabase.from("orders").select("status, currency, total_amount"),
+    supabase
+      .from("royalty_ledger")
+      .select("currency, author_amount, settlement_status")
+      .in("settlement_status", ["pending", "approved"]),
+  ]);
+
+  const books = booksRes.data ?? [];
+  const orders = ordersRes.data ?? [];
+  const ledger = ledgerRes.data ?? [];
+
+  let grossRevenueLkr = 0;
+  let grossRevenueUsd = 0;
+  let totalRefunds = 0;
+
+  for (const o of orders) {
+    const amt = Number(o.total_amount ?? 0);
+    if (o.status === "paid") {
+      if (o.currency === "LKR") grossRevenueLkr += amt;
+      if (o.currency === "USD") grossRevenueUsd += amt;
+    } else if (o.status === "refunded") {
+      totalRefunds += 1;
+    }
+  }
+
+  let outstandingEarningsLkr = 0;
+  let outstandingEarningsUsd = 0;
+  for (const row of ledger) {
+    const amt = Number(row.author_amount ?? 0);
+    if (row.currency === "LKR") outstandingEarningsLkr += amt;
+    if (row.currency === "USD") outstandingEarningsUsd += amt;
+  }
+
+  return {
+    isDevFallback: false,
+    totalBooks: books.length,
+    publishedBooks: books.filter((b) => b.status === "published").length,
+    draftBooks: books.filter((b) => b.status === "draft").length,
+    pendingApprovals: books.filter((b) => b.status === "under_review").length,
+    totalAuthors: authorsRes.count ?? 0,
+    registeredReaders: readersRes.count ?? 0,
+    totalOrders: orders.length,
+    grossRevenueLkr,
+    grossRevenueUsd,
+    totalRefunds,
+    outstandingEarningsLkr,
+    outstandingEarningsUsd,
+  };
+}
+
+export interface AdminBookRow {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  slug: string;
+  status: PublicationStatus;
+  edition: string;
+  language: string;
+  page_count: number | null;
+  is_featured: boolean;
+  published_at: string | null;
+  authors: string[];
+  priceLkr: number | null;
+  priceUsd: number | null;
+}
+
+export async function listAdminBooks(statusFilter?: string, search?: string): Promise<AdminBookRow[]> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) {
+    return DEV_BOOKS.filter((b) => {
+      if (statusFilter && statusFilter !== "all" && b.status !== statusFilter) return false;
+      if (search && !b.title.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+  }
+
+  const supabase = await createSupabaseServerClient();
+  let query = supabase
+    .from("books")
+    .select(
+      `
+      id, title, subtitle, slug, status, edition, language, page_count, is_featured, published_at,
+      book_authors(authors(pen_name)),
+      book_prices(currency, amount, is_active)
+    `,
+    )
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
+
+  if (statusFilter && statusFilter !== "all") {
+    query = query.eq("status", statusFilter);
+  }
+  if (search && search.trim().length > 0) {
+    query = query.ilike("title", `%${search.trim()}%`);
+  }
+
+  const { data } = await query;
+  type RawBook = {
+    id: string;
+    title: string;
+    subtitle: string | null;
+    slug: string;
+    status: PublicationStatus;
+    edition: string;
+    language: string;
+    page_count: number | null;
+    is_featured: boolean;
+    published_at: string | null;
+    book_authors: Array<{ authors: { pen_name: string } | null }> | null;
+    book_prices: Array<{ currency: CurrencyCode; amount: number; is_active: boolean }> | null;
+  };
+
+  return ((data ?? []) as unknown as RawBook[]).map((row) => {
+    const activePrices = (row.book_prices ?? []).filter((p) => p.is_active);
+    const lkr = activePrices.find((p) => p.currency === "LKR");
+    const usd = activePrices.find((p) => p.currency === "USD");
+    return {
+      id: row.id,
+      title: row.title,
+      subtitle: row.subtitle,
+      slug: row.slug,
+      status: row.status,
+      edition: row.edition,
+      language: row.language,
+      page_count: row.page_count,
+      is_featured: row.is_featured,
+      published_at: row.published_at,
+      authors: (row.book_authors ?? [])
+        .map((ba) => ba.authors?.pen_name)
+        .filter((name): name is string => Boolean(name)),
+      priceLkr: lkr ? Number(lkr.amount) : null,
+      priceUsd: usd ? Number(usd.amount) : null,
+    };
+  });
+}
+
+export async function listAdminAuthors() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return DEV_AUTHORS;
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("authors")
+    .select("id, pen_name, slug, country, short_bio, is_featured, is_verified, status")
+    .is("deleted_at", null)
+    .order("pen_name", { ascending: true });
+
+  return data ?? [];
+}
+
+export async function listAdminUniverses() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return DEV_UNIVERSES;
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("universes")
+    .select("id, name, slug, tagline, is_featured")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
+
+  return data ?? [];
+}
+
+export async function listAdminSeries() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return DEV_SERIES;
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("series")
+    .select("id, name, slug, is_featured, universes(name)")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
+
+  type RawSeries = {
+    id: string;
+    name: string;
+    slug: string;
+    is_featured: boolean;
+    universes: { name: string } | null;
+  };
+
+  return ((data ?? []) as unknown as RawSeries[]).map((s) => ({
+    id: s.id,
+    name: s.name,
+    slug: s.slug,
+    is_featured: s.is_featured,
+    universe_name: s.universes?.name ?? "Standalone",
+  }));
+}
+
+export async function listAdminCharacters() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return DEV_CHARACTERS;
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("characters")
+    .select("id, name, slug, role, zodiac_sign, element, is_spoiler, display_order")
+    .is("deleted_at", null)
+    .order("display_order", { ascending: true });
+
+  return data ?? [];
+}
+
+export async function listAdminReaders() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, preferred_currency, is_active, created_at")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  return data ?? [];
+}
+
+export async function listAdminOrders() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("orders")
+    .select("id, order_number, billing_name, billing_email, currency, total_amount, status, paid_at, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  return data ?? [];
+}
+
+export async function listAdminPayments() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("payments")
+    .select("id, gateway, gateway_payment_id, status, amount, currency, gateway_fee, md5sig_verified, processed_at, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  return data ?? [];
+}
+
+export async function listAdminRoyalties() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) {
+    return { agreements: [], ledger: [] };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const [agreementsRes, ledgerRes] = await Promise.all([
+    supabase
+      .from("royalty_agreements")
+      .select("id, contract_reference, platform_share_pct, author_pool_share_pct, status, books(title), authors(pen_name)")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("royalty_ledger")
+      .select("id, entry_type, currency, gross_amount, net_distributable, author_amount, settlement_status, created_at, authors(pen_name), books(title)")
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  return {
+    agreements: agreementsRes.data ?? [],
+    ledger: ledgerRes.data ?? [],
+  };
+}
+
+export async function listAdminReviews() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("reviews")
+    .select("id, rating, title, body, is_verified_purchase, status, created_at, books(title), profiles(display_name, email)")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  return data ?? [];
+}
+
+export async function getAdminSettingsAndHomepage() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) {
+    return {
+      settings: DEV_SITE_SETTINGS,
+      sections: DEV_HOMEPAGE_SECTIONS,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const [settingsRes, sectionsRes] = await Promise.all([
+    supabase.from("site_settings").select("key, value, category, description, is_public").order("category"),
+    supabase
+      .from("homepage_sections")
+      .select("id, section_key, title, subtitle, display_order, is_enabled")
+      .order("display_order", { ascending: true }),
+  ]);
+
+  return {
+    settings: settingsRes.data ?? [],
+    sections: sectionsRes.data ?? [],
+  };
+}
+
+export async function listAdminUsersWithRoles() {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, is_active, user_roles(roles(slug))")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  type RawUser = {
+    id: string;
+    email: string;
+    full_name: string | null;
+    is_active: boolean;
+    user_roles: Array<{ roles: { slug: string } | null }> | null;
+  };
+
+  return ((data ?? []) as unknown as RawUser[]).map((u) => ({
+    id: u.id,
+    email: u.email,
+    full_name: u.full_name,
+    is_active: u.is_active,
+    roles: (u.user_roles ?? []).map((ur) => ur.roles?.slug).filter((s): s is string => Boolean(s)),
+  }));
+}
+
+export async function listAdminAuditLogs(entityType?: string) {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  let query = supabase
+    .from("audit_logs")
+    .select("id, actor_role, action, entity_type, entity_id, created_at, profiles(email)")
+    .order("created_at", { ascending: false })
+    .limit(120);
+
+  if (entityType && entityType !== "all") {
+    query = query.eq("entity_type", entityType);
+  }
+
+  const { data } = await query;
+  return data ?? [];
+}

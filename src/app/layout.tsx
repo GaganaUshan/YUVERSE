@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   description:
     "Independent digital publishing house and literary platform from Sri Lanka for readers worldwide. Home of The College of Zodiac – Book I by Gagana Yushan.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  icons: {
+    icon: "/brand/yuverse-crown.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

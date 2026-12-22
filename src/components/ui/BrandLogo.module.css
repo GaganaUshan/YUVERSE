@@ -10,31 +10,59 @@
   gap: var(--space-3);
 }
 
-.markFrame {
+.emblemWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
+  flex-shrink: 0;
   transition: transform var(--transition-base), filter var(--transition-base);
 }
 
-.link:hover .markFrame {
-  transform: translateY(-1px);
-  filter: drop-shadow(0 0 12px rgba(215, 189, 121, 0.32));
+.link:hover .emblemWrap {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(215, 189, 121, 0.42));
 }
 
-.logoImg {
-  object-fit: contain;
-  height: auto;
+.emblem {
+  display: block;
+}
+
+.wordmarkGroup {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  color: var(--text-primary);
+  transition: color var(--transition-fast);
+}
+
+.link:hover .wordmark {
+  color: var(--accent-gold-light);
+}
+
+.sm .wordmark {
+  font-size: 1.25rem;
+}
+
+.md .wordmark {
+  font-size: 1.6rem;
+}
+
+.lg .wordmark {
+  font-size: 2.05rem;
 }
 
 .tagline {
-  font-family: var(--font-serif);
-  font-size: var(--text-sm);
-  letter-spacing: 0.14em;
+  margin-top: 5px;
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--accent-gold);
-  border-left: 1px solid var(--accent-gold-border);
-  padding-left: var(--space-3);
 }
