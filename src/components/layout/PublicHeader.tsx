@@ -34,6 +34,9 @@ export async function PublicHeader() {
         <div className={styles.actions}>
           {user ? (
             <>
+              <Button href="/reader/library" variant="ghost" size="sm">
+                My Library
+              </Button>
               {userIsAdmin && (
                 <Button href="/admin/dashboard" variant="outline" size="sm">
                   Admin CMS

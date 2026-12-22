@@ -180,10 +180,13 @@ export default async function BookDetailPage({
               </p>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-              <Button href={`/login?redirect=/books/${book.slug}`} variant="primary">
+              <Button href={`/read/${book.slug}`} variant="primary">
+                <BookOpen size={16} /> Read Free Preview
+              </Button>
+              <Button href={`/login?redirect=/books/${book.slug}`} variant="outline">
                 <ShoppingBag size={16} /> Purchase Edition
               </Button>
-              <Button href={`/books/${book.slug}/characters`} variant="outline">
+              <Button href={`/books/${book.slug}/characters`} variant="secondary">
                 <Sparkles size={15} /> Characters ({characters.length})
               </Button>
             </div>
@@ -195,11 +198,6 @@ export default async function BookDetailPage({
                 {para}
               </p>
             ))}
-          </div>
-
-          <div style={{ marginTop: "1.5rem", display: "flex", alignItems: "center", gap: "0.75rem", fontSize: "0.85rem", color: "var(--accent-gold)" }}>
-            <BookOpen size={16} />
-            <span>Free 5-chapter online preview reader opens in Phase 4 (`/read/{book.slug}`).</span>
           </div>
         </div>
       </div>

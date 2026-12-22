@@ -1,0 +1,319 @@
+.shell {
+  min-height: 100vh;
+  background-color: var(--reader-bg);
+  color: var(--reader-text);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.progressTrack {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--reader-border);
+  z-index: 60;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--reader-accent);
+  transition: width 260ms ease;
+}
+
+.toolbar {
+  position: sticky;
+  top: 3px;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: var(--reader-surface);
+  border-bottom: 1px solid var(--reader-border);
+}
+
+.toolbarLeft,
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.iconBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--reader-border);
+  background: transparent;
+  color: var(--reader-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  border-color: var(--reader-accent);
+  color: var(--reader-accent);
+}
+
+.titleBlock {
+  margin-left: var(--space-2);
+}
+
+.bookTitle {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.metaSub {
+  font-size: 0.72rem;
+  color: var(--reader-muted);
+}
+
+.fontControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fontReadout {
+  font-size: 0.75rem;
+  min-width: 34px;
+  text-align: center;
+  color: var(--reader-muted);
+}
+
+.themeSwitcher {
+  display: inline-flex;
+  border: 1px solid var(--reader-border);
+  border-radius: var(--radius-pill);
+  padding: 2px;
+}
+
+.themePill {
+  border: 0;
+  background: transparent;
+  color: var(--reader-muted);
+  font-size: 0.72rem;
+  text-transform: capitalize;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.themePillActive {
+  background: var(--reader-accent);
+  color: #100d1b;
+  font-weight: 600;
+}
+
+.bookmarkBar {
+  background: var(--reader-surface);
+  border-bottom: 1px solid var(--reader-border);
+  padding: var(--space-3) var(--space-5);
+}
+
+.bookmarkInner {
+  max-width: 720px;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.bookmarkInput {
+  flex: 1 1 200px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--reader-border);
+  background: var(--reader-bg);
+  color: var(--reader-text);
+}
+
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(6, 4, 12, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.drawer {
+  width: min(340px, 90vw);
+  height: 100%;
+  background: var(--reader-surface);
+  border-right: 1px solid var(--reader-border);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5);
+}
+
+.drawerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--reader-border);
+}
+
+.drawerTitle {
+  font-size: 1.35rem;
+  color: var(--reader-accent);
+}
+
+.drawerList {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chapterItem {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--reader-text);
+  font-size: var(--text-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.chapterItem:hover {
+  border-color: var(--reader-border);
+}
+
+.chapterItemActive {
+  border-color: var(--reader-accent);
+  background: rgba(215, 189, 121, 0.12);
+}
+
+.lockedHint {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--reader-border);
+  font-size: var(--text-xs);
+  color: var(--reader-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.downloadBox {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--reader-border);
+}
+
+.downloadLabel {
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--reader-accent);
+  margin-bottom: var(--space-2);
+}
+
+.canvas {
+  max-width: 740px;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-6) var(--space-20);
+}
+
+.article {
+  margin-bottom: var(--space-12);
+}
+
+.chapterEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: var(--reader-accent);
+  margin-bottom: var(--space-3);
+}
+
+.chapterTitle {
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  color: var(--reader-text);
+  margin-bottom: var(--space-8);
+}
+
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 1.45em;
+  line-height: 1.9;
+}
+
+.purchaseWall {
+  margin-block: var(--space-12);
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--reader-accent);
+  background: var(--reader-surface);
+  text-align: center;
+}
+
+.wallEyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: var(--reader-accent);
+}
+
+.wallTitle {
+  margin-top: var(--space-3);
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  color: var(--reader-text);
+}
+
+.wallCopy {
+  margin: var(--space-3) auto 0;
+  max-width: 520px;
+  font-size: var(--text-sm);
+  color: var(--reader-muted);
+}
+
+.wallPrice {
+  margin-top: var(--space-5);
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  color: var(--reader-accent);
+}
+
+.wallActions {
+  margin-top: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.chapterFooter {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--reader-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pageCounter {
+  font-size: var(--text-xs);
+  color: var(--reader-muted);
+}
