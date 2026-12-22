@@ -1,0 +1,53 @@
+.skeleton {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    rgba(244, 240, 232, 0.05) 25%,
+    rgba(215, 189, 121, 0.12) 50%,
+    rgba(244, 240, 232, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+  border: 1px dashed var(--accent-gold-border);
+  border-radius: var(--radius-lg);
+  background: rgba(25, 20, 38, 0.52);
+}
+
+.ornament {
+  font-size: 1.5rem;
+  color: var(--accent-gold);
+  margin-bottom: var(--space-3);
+}
+
+.emptyTitle {
+  font-size: var(--text-xl);
+  color: var(--text-primary);
+}
+
+.emptyDescription {
+  margin-top: var(--space-2);
+  max-width: 440px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.emptyAction {
+  margin-top: var(--space-6);
+}

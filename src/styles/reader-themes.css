@@ -1,0 +1,31 @@
+/* =============================================================================
+ * Reader Themes (Midnight Yuverse, Classic Dark, Paper Light)
+ * Applied to the online reading canvas via data-reader-theme attribute.
+ * ============================================================================= */
+
+[data-reader-theme="midnight"] {
+  --reader-bg: #100d1b;
+  --reader-surface: #191426;
+  --reader-text: #f0ece2;
+  --reader-muted: #a69db5;
+  --reader-border: rgba(215, 189, 121, 0.18);
+  --reader-accent: #d7bd79;
+}
+
+[data-reader-theme="dark"] {
+  --reader-bg: #121214;
+  --reader-surface: #1c1c20;
+  --reader-text: #e6e6e8;
+  --reader-muted: #9b9ba6;
+  --reader-border: rgba(255, 255, 255, 0.12);
+  --reader-accent: #d7bd79;
+}
+
+[data-reader-theme="light"] {
+  --reader-bg: #f8f5ef;
+  --reader-surface: #ffffff;
+  --reader-text: #1c1826;
+  --reader-muted: #5d556b;
+  --reader-border: rgba(28, 24, 38, 0.12);
+  --reader-accent: #8f6f2b;
+}

@@ -1,0 +1,134 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base),
+    transform var(--transition-fast),
+    box-shadow var(--transition-base);
+}
+
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.sm {
+  height: 36px;
+  padding-inline: var(--space-4);
+  font-size: var(--text-xs);
+}
+
+.md {
+  height: 44px;
+  padding-inline: var(--space-6);
+  font-size: var(--text-sm);
+}
+
+.lg {
+  height: 52px;
+  padding-inline: var(--space-8);
+  font-size: var(--text-base);
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.primary {
+  background-color: var(--accent-gold);
+  color: var(--text-on-gold);
+  border-color: var(--accent-gold);
+}
+
+.primary:hover:not(:disabled) {
+  background-color: var(--accent-gold-light);
+  border-color: var(--accent-gold-light);
+  box-shadow: var(--shadow-gold);
+  transform: translateY(-1px);
+}
+
+.secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-gold-border);
+}
+
+.outline {
+  background-color: transparent;
+  color: var(--accent-gold-light);
+  border-color: var(--accent-gold-border);
+}
+
+.outline:hover:not(:disabled) {
+  background-color: var(--accent-gold-soft);
+  border-color: var(--accent-gold);
+}
+
+.ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+
+.ghost:hover:not(:disabled) {
+  color: var(--text-primary);
+  background-color: rgba(244, 240, 232, 0.06);
+}
+
+.danger {
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-color: rgba(226, 120, 120, 0.36);
+}
+
+.danger:hover:not(:disabled) {
+  background-color: rgba(226, 120, 120, 0.24);
+}
+
+/* Explora-inspired literary editorial CTA */
+.orbital {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--accent-gold-border);
+  padding-inline: var(--space-6);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: var(--text-xs);
+}
+
+.orbital:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold-light);
+  box-shadow: var(--shadow-gold);
+  transform: translateX(2px);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

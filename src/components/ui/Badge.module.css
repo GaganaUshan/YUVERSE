@@ -1,0 +1,48 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.gold {
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold-light);
+  border-color: var(--accent-gold-border);
+}
+
+.neutral {
+  background: rgba(244, 240, 232, 0.08);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.success {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  border-color: rgba(104, 196, 154, 0.3);
+}
+
+.warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-color: rgba(229, 183, 105, 0.3);
+}
+
+.danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-color: rgba(226, 120, 120, 0.3);
+}
+
+.info {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+  border-color: rgba(138, 174, 240, 0.3);
+}

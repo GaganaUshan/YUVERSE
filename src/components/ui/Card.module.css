@@ -1,0 +1,34 @@
+.card {
+  border-radius: var(--radius-lg);
+  transition: border-color var(--transition-base), transform var(--transition-base);
+}
+
+.surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.translucent {
+  background-color: var(--bg-surface-translucent);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--accent-gold-border);
+  box-shadow: var(--shadow-md);
+}
+
+.outlined {
+  background-color: transparent;
+  border: 1px solid var(--border-default);
+}
+
+.pad-sm {
+  padding: var(--space-4);
+}
+
+.pad-md {
+  padding: var(--space-6);
+}
+
+.pad-lg {
+  padding: var(--space-8);
+}

@@ -1,0 +1,40 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.markFrame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: transform var(--transition-base), filter var(--transition-base);
+}
+
+.link:hover .markFrame {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 0 12px rgba(215, 189, 121, 0.32));
+}
+
+.logoImg {
+  object-fit: contain;
+  height: auto;
+}
+
+.tagline {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  border-left: 1px solid var(--accent-gold-border);
+  padding-left: var(--space-3);
+}
