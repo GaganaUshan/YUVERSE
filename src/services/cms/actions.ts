@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { assertServerPermission } from "@/lib/permissions/rbac";
 import { destroyCloudinaryAssetByUrl } from "@/lib/cloudinary/sign";
@@ -203,6 +204,166 @@ export async function deleteBookAction(formData: FormData): Promise<ActionResult
   revalidatePath("/catalogue");
   revalidatePath("/");
   return { success: true, message: `"${existing.title}" has been deleted.` };
+}
+
+export async function deleteBookFileAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:write");
+  const fileId = String(formData.get("fileId") ?? "");
+  if (!fileId) return { success: false, message: "Missing file ID." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: existing } = await admin
+    .from("book_files")
+    .select("id, book_id, file_type, storage_bucket, storage_path, original_filename")
+    .eq("id", fileId)
+    .maybeSingle();
+
+  if (!existing) return { success: false, message: "Book file not found." };
+
+  if (existing.storage_bucket && existing.storage_path) {
+    await admin.storage.from(existing.storage_bucket).remove([existing.storage_path]).catch(() => {});
+  }
+
+  const { error } = await admin.from("book_files").delete().eq("id", fileId);
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "book_file.deleted",
+    entityType: "book_files",
+    entityId: fileId,
+    beforeState: {
+      book_id: existing.book_id,
+      file_type: existing.file_type,
+      original_filename: existing.original_filename,
+    },
+  });
+
+  revalidatePath("/admin/books");
+  return { success: true, message: `Removed "${existing.original_filename}".` };
+}
+
+export async function createBookAccessCodeAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:write");
+  const bookId = String(formData.get("bookId") ?? "").trim();
+  const rawCode = String(formData.get("code") ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "-");
+  const label = String(formData.get("label") ?? "").trim();
+  const maxUsesRaw = String(formData.get("maxUses") ?? "").trim();
+  const expiresAtRaw = String(formData.get("expiresAt") ?? "").trim();
+
+  if (!bookId) {
+    return { success: false, message: "Please select a book for this access code." };
+  }
+  if (rawCode.length < 4 || rawCode.length > 48 || !/^[A-Z0-9_-]+$/.test(rawCode)) {
+    return {
+      success: false,
+      message: "Access code must be 4–48 characters using letters, numbers, hyphens, or underscores.",
+    };
+  }
+
+  const maxUses = maxUsesRaw ? Number.parseInt(maxUsesRaw, 10) : null;
+  if (maxUses !== null && (Number.isNaN(maxUses) || maxUses < 1)) {
+    return { success: false, message: "Max uses must be a positive number (or leave blank for unlimited)." };
+  }
+
+  const expiresAt = expiresAtRaw ? new Date(expiresAtRaw).toISOString() : null;
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("book_access_codes")
+    .insert({
+      book_id: bookId,
+      code: rawCode,
+      label: label || null,
+      max_uses: maxUses,
+      expires_at: expiresAt,
+      is_active: true,
+      created_by: actor.id,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    const msg =
+      error.code === "23505"
+        ? `Access code "${rawCode}" already exists. Choose a different code.`
+        : error.message;
+    return { success: false, message: msg };
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "book_access_code.created",
+    entityType: "book_access_codes",
+    entityId: data?.id ?? null,
+    afterState: { book_id: bookId, code: rawCode, max_uses: maxUses, expires_at: expiresAt },
+  });
+
+  revalidatePath("/admin/books");
+  return { success: true, message: `Free access code "${rawCode}" created.` };
+}
+
+export async function toggleBookAccessCodeAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:write");
+  const codeId = String(formData.get("codeId") ?? "");
+  const nextActive = formData.get("isActive") === "true";
+  if (!codeId) return { success: false, message: "Missing access code ID." };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("book_access_codes")
+    .update({ is_active: nextActive })
+    .eq("id", codeId);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: nextActive ? "book_access_code.activated" : "book_access_code.deactivated",
+    entityType: "book_access_codes",
+    entityId: codeId,
+  });
+
+  revalidatePath("/admin/books");
+  return { success: true, message: nextActive ? "Access code activated." : "Access code paused." };
+}
+
+export async function deleteBookAccessCodeAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await assertServerPermission("books:write");
+  const codeId = String(formData.get("codeId") ?? "");
+  if (!codeId) return { success: false, message: "Missing access code ID." };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("book_access_codes").delete().eq("id", codeId);
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "book_access_code.deleted",
+    entityType: "book_access_codes",
+    entityId: codeId,
+  });
+
+  revalidatePath("/admin/books");
+  return { success: true, message: "Access code deleted." };
 }
 
 export async function reviewBookStatusAction(formData: FormData): Promise<ActionResult> {

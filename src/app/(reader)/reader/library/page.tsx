@@ -3,6 +3,7 @@ import { AdminPageHeader } from "@/components/dashboards/AdminPrimitives";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/Feedback";
+import { RedeemCodeBox } from "@/components/reader/RedeemCodeBox";
 import { getCurrentUserContext } from "@/lib/permissions/rbac";
 import { getReaderPortalOverview } from "@/services/reader/queries";
 
@@ -29,6 +30,13 @@ export default async function ReaderLibraryPage() {
         title="My Library"
         subtitle="All digital editions unlocked on your Yuverse account."
       />
+      <div style={{ marginBottom: "1.5rem", maxWidth: 560 }}>
+        <RedeemCodeBox
+          redirectAfterUnlock="reader"
+          title="Unlock a Book with a Free Access Code"
+          description="Have a complimentary or promo code? Enter it below to add the book directly to your Library and start reading immediately."
+        />
+      </div>
       {items.length === 0 ? (
         <EmptyState
           title="Your Library Is Ready"

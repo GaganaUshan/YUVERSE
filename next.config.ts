@@ -12,7 +12,7 @@ const cspDirectives = [
   "img-src 'self' data: blob: https://res.cloudinary.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' ${supabaseOrigin} https://*.supabase.co wss://*.supabase.co https://api.cloudinary.com https://www.payhere.lk https://sandbox.payhere.lk`,
-  "frame-src 'self' https://www.payhere.lk https://sandbox.payhere.lk",
+  `frame-src 'self' ${supabaseOrigin} https://*.supabase.co https://www.payhere.lk https://sandbox.payhere.lk`,
   "form-action 'self' https://www.payhere.lk https://sandbox.payhere.lk",
   "object-src 'none'",
   "base-uri 'self'",

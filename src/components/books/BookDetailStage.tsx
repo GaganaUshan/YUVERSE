@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { BookCard } from "@/components/books/BookCard";
 import { PurchaseBookPanel } from "@/components/books/PurchaseBookPanel";
+import { RedeemCodeBox } from "@/components/reader/RedeemCodeBox";
 import type { PublicBook, PublicCharacter, PublicReview } from "@/services/public/queries";
 import styles from "./BookDetailStage.module.css";
 
@@ -314,6 +315,13 @@ export function BookDetailStage({
                   <BookOpen size={15} /> Read Preview
                 </Button>
               </div>
+
+              <RedeemCodeBox
+                bookId={book.id}
+                redirectAfterUnlock="reader"
+                title="Have a Free Access Code?"
+                compact
+              />
             </div>
           )}
 

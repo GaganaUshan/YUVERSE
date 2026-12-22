@@ -244,6 +244,82 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
   });
 }
 
+export interface AdminBookFileRow {
+  id: string;
+  book_id: string;
+  file_type: "preview_pdf" | "preview_epub" | "full_pdf" | "full_epub" | "manuscript_draft";
+  original_filename: string;
+  file_size_bytes: number;
+  approval_status: string;
+  created_at: string;
+}
+
+export interface AdminAccessCodeRow {
+  id: string;
+  book_id: string;
+  book_title: string;
+  code: string;
+  label: string | null;
+  max_uses: number | null;
+  used_count: number;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function listAdminBookFiles(): Promise<AdminBookFileRow[]> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("book_files")
+    .select("id, book_id, file_type, original_filename, file_size_bytes, approval_status, created_at")
+    .eq("is_current", true)
+    .order("created_at", { ascending: false });
+
+  return (data ?? []) as AdminBookFileRow[];
+}
+
+export async function listAdminAccessCodes(): Promise<AdminAccessCodeRow[]> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("book_access_codes")
+    .select("id, book_id, code, label, max_uses, used_count, expires_at, is_active, created_at, books(title)")
+    .order("created_at", { ascending: false });
+
+  if (error) return [];
+
+  type RawCode = {
+    id: string;
+    book_id: string;
+    code: string;
+    label: string | null;
+    max_uses: number | null;
+    used_count: number;
+    expires_at: string | null;
+    is_active: boolean;
+    created_at: string;
+    books: { title: string } | null;
+  };
+
+  return ((data ?? []) as unknown as RawCode[]).map((row) => ({
+    id: row.id,
+    book_id: row.book_id,
+    book_title: row.books?.title ?? "Unknown Book",
+    code: row.code,
+    label: row.label,
+    max_uses: row.max_uses,
+    used_count: row.used_count,
+    expires_at: row.expires_at,
+    is_active: row.is_active,
+    created_at: row.created_at,
+  }));
+}
+
 export async function listAdminAuthors() {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) return DEV_AUTHORS;

@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { getCurrentUserContext } from "@/lib/permissions/rbac";
 import type { CurrencyCode, ReaderTheme } from "@/types/domain";
@@ -36,6 +37,8 @@ export interface ReaderBookSession {
     file_type: "full_pdf" | "full_epub";
     original_filename: string;
   }>;
+  pdfUrl: string | null;
+  pdfKind: "full" | "preview" | null;
 }
 
 // Development-only preview chapters (strictly capped at 5) for The College of Zodiac – Book I
@@ -111,6 +114,8 @@ export async function getReaderBookSession(slug: string): Promise<ReaderBookSess
       readerFontSize: 18,
       bookmarks: [],
       downloadFiles: [],
+      pdfUrl: null,
+      pdfKind: null,
     };
   }
 
@@ -181,16 +186,73 @@ export async function getReaderBookSession(slug: string): Promise<ReaderBookSess
   const { data: chapterRows } = await chapterQuery;
   const chapters = (chapterRows ?? []) as ReaderChapter[];
 
+  let pdfUrl: string | null = null;
+  let pdfKind: "full" | "preview" | null = null;
+
   if (hasEntitlement) {
     const { data: files } = await supabase
       .from("book_files")
-      .select("id, file_type, original_filename")
+      .select("id, file_type, original_filename, storage_bucket, storage_path")
       .eq("book_id", book.id)
       .in("file_type", ["full_pdf", "full_epub"])
       .eq("approval_status", "approved")
       .eq("is_current", true);
 
-    downloadFiles = (files ?? []) as ReaderBookSession["downloadFiles"];
+    type FileWithStorage = {
+      id: string;
+      file_type: "full_pdf" | "full_epub";
+      original_filename: string;
+      storage_bucket: string;
+      storage_path: string;
+    };
+
+    const fullFiles = (files ?? []) as FileWithStorage[];
+    downloadFiles = fullFiles.map((f) => ({
+      id: f.id,
+      file_type: f.file_type,
+      original_filename: f.original_filename,
+    }));
+
+    const fullPdf = fullFiles.find((f) => f.file_type === "full_pdf");
+    if (fullPdf) {
+      try {
+        const admin = createSupabaseAdminClient();
+        const { data: signed } = await admin.storage
+          .from(fullPdf.storage_bucket)
+          .createSignedUrl(fullPdf.storage_path, 900);
+        if (signed?.signedUrl) {
+          pdfUrl = signed.signedUrl;
+          pdfKind = "full";
+        }
+      } catch {
+        // Fallback if service role unavailable
+      }
+    }
+  } else {
+    // Guests & non-entitled readers ONLY ever receive independently prepared preview_pdf
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data: previewPdf } = await admin
+        .from("book_files")
+        .select("storage_bucket, storage_path")
+        .eq("book_id", book.id)
+        .eq("file_type", "preview_pdf")
+        .eq("approval_status", "approved")
+        .eq("is_current", true)
+        .maybeSingle();
+
+      if (previewPdf?.storage_bucket && previewPdf.storage_path) {
+        const { data: signed } = await admin.storage
+          .from(previewPdf.storage_bucket)
+          .createSignedUrl(previewPdf.storage_path, 900);
+        if (signed?.signedUrl) {
+          pdfUrl = signed.signedUrl;
+          pdfKind = "preview";
+        }
+      }
+    } catch {
+      // Preview PDF optional
+    }
   }
 
   // Clamp resume chapter to available chapters
@@ -222,6 +284,8 @@ export async function getReaderBookSession(slug: string): Promise<ReaderBookSess
     readerFontSize: user?.profile?.reader_font_size ?? 18,
     bookmarks,
     downloadFiles,
+    pdfUrl,
+    pdfKind,
   };
 }
 

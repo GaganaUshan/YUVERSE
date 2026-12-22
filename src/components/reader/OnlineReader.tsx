@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { DownloadFileButton } from "./DownloadFileButton";
+import { RedeemCodeBox } from "./RedeemCodeBox";
 import { createBookmarkAction } from "@/services/reader/actions";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ReaderBookSession } from "@/services/reader/queries";
@@ -246,7 +247,42 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
 
       {/* Main Reading Canvas */}
       <main className={styles.canvas}>
-        {currentChapter ? (
+        {session.pdfUrl && (!currentChapter || session.chapters.length === 0) ? (
+          <section className={styles.article} style={{ maxWidth: 960, width: "100%" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
+              <div>
+                <p className={styles.chapterEyebrow}>
+                  <BookOpen size={14} />{" "}
+                  {session.pdfKind === "full" ? "COMPLETE DIGITAL EDITION (PDF)" : "FREE PREVIEW EDITION (PDF)"}
+                </p>
+                <h1 className={styles.chapterTitle} style={{ marginBottom: 0 }}>{session.title}</h1>
+              </div>
+              {session.hasEntitlement && session.downloadFiles.length > 0 && (
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  {session.downloadFiles.map((f) => (
+                    <DownloadFileButton
+                      key={f.id}
+                      bookFileId={f.id}
+                      label={f.file_type === "full_pdf" ? "Download PDF" : "Download EPUB"}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <iframe
+              src={`${session.pdfUrl}#toolbar=1&navpanes=0`}
+              title={`${session.title} PDF Reader`}
+              style={{
+                width: "100%",
+                height: "80vh",
+                minHeight: 560,
+                border: "1px solid var(--border-default)",
+                borderRadius: 12,
+                background: "#ffffff",
+              }}
+            />
+          </section>
+        ) : currentChapter ? (
           <article className={styles.article}>
             <p className={styles.chapterEyebrow}>
               <BookOpen size={14} /> CHAPTER {currentChapter.chapter_number}
@@ -261,18 +297,20 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
         ) : (
           <div className={styles.article}>
             <h1 className={styles.chapterTitle}>Preview Coming Soon</h1>
-            <p>No published preview chapters are available for this title yet.</p>
+            <p>
+              No free preview file or chapters have been published for this title yet. If you have
+              a free access code or purchased this book, unlock the full edition below.
+            </p>
           </div>
         )}
 
-        {/* Post-Chapter-5 Purchase Invitation for Free Preview Readers */}
-        {isLastPreviewChapter && (
-          <section className={styles.purchaseWall} aria-label="Purchase full edition">
-            <p className={styles.wallEyebrow}>✦ END OF FREE PREVIEW ✦</p>
+        {/* Post-Chapter-5 or Locked Book Purchase & Free Access Code Wall */}
+        {(isLastPreviewChapter || (!session.hasEntitlement && (!currentChapter || session.pdfKind === "preview"))) && (
+          <section className={styles.purchaseWall} aria-label="Purchase or unlock full edition">
+            <p className={styles.wallEyebrow}>✦ UNLOCK FULL EDITION ✦</p>
             <h2 className={styles.wallTitle}>Continue Reading {session.title}</h2>
             <p className={styles.wallCopy}>
-              You have reached the end of the 5-chapter free preview. Unlock the complete online
-              edition plus private PDF &amp; EPUB downloads.
+              Unlock the complete online PDF &amp; chapter edition plus private offline downloads.
             </p>
             <p className={styles.wallPrice}>
               {session.priceLkr !== null ? formatCurrency(session.priceLkr, "LKR") : "—"}
@@ -288,6 +326,14 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
                   Sign In if Already Purchased
                 </Button>
               )}
+            </div>
+            <div style={{ maxWidth: 460, width: "100%", margin: "1.5rem auto 0", textAlign: "left" }}>
+              <RedeemCodeBox
+                bookId={session.bookId}
+                redirectAfterUnlock="refresh"
+                title="Have a Free Access Code?"
+                description="Enter your code to unlock the full book right here without paying."
+              />
             </div>
           </section>
         )}

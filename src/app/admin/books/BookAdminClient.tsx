@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { FileText, Pencil, Trash2 } from "lucide-react";
 import {
   deleteBookAction,
   reviewBookStatusAction,
@@ -15,7 +15,8 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { formatCurrency, slugify } from "@/lib/utils/format";
-import type { AdminBookRow } from "@/services/cms/queries";
+import type { AdminAccessCodeRow, AdminBookFileRow, AdminBookRow } from "@/services/cms/queries";
+import { BookFilesAndCodesPanel } from "./BookFilesAndCodesPanel";
 import styles from "@/components/dashboards/AdminCommon.module.css";
 
 interface OptionItem {
@@ -75,14 +76,20 @@ export function BookAdminClient({
   books,
   authors,
   universes,
+  bookFiles,
+  accessCodes,
 }: {
   books: AdminBookRow[];
   authors: OptionItem[];
   universes: OptionItem[];
+  bookFiles: AdminBookFileRow[];
+  accessCodes: AdminAccessCodeRow[];
 }) {
   const { pushToast } = useToast();
   const formCardRef = useRef<HTMLDivElement | null>(null);
+  const filesPanelRef = useRef<HTMLDivElement | null>(null);
   const [form, setForm] = useState<BookFormState>(EMPTY_BOOK_FORM);
+  const [selectedFileBookId, setSelectedFileBookId] = useState<string>(books[0]?.id ?? "");
   const [archiveTarget, setArchiveTarget] = useState<AdminBookRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminBookRow | null>(null);
   const [isTransitioning, startTransition] = useTransition();
@@ -202,6 +209,17 @@ export function BookAdminClient({
                         onClick={() => startEditing(book)}
                       >
                         <Pencil size={13} /> Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isTransitioning}
+                        onClick={() => {
+                          setSelectedFileBookId(book.id);
+                          filesPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        <FileText size={13} /> PDF / Codes
                       </Button>
                       {book.status !== "published" && (
                         <Button
@@ -446,6 +464,16 @@ export function BookAdminClient({
         </Card>
       </div>
 
+      <div ref={filesPanelRef}>
+        <BookFilesAndCodesPanel
+          books={books.map((b) => ({ id: b.id, label: b.title }))}
+          bookFiles={bookFiles}
+          accessCodes={accessCodes}
+          selectedBookId={selectedFileBookId}
+          onSelectBookId={setSelectedFileBookId}
+        />
+      </div>
+
       <ConfirmDialog
         open={Boolean(archiveTarget)}
         onClose={() => setArchiveTarget(null)}
@@ -458,6 +486,16 @@ export function BookAdminClient({
         destructive
         isLoading={isTransitioning}
       />
+
+      <div ref={filesPanelRef}>
+        <BookFilesAndCodesPanel
+          books={books.map((b) => ({ id: b.id, label: b.title }))}
+          bookFiles={bookFiles}
+          accessCodes={accessCodes}
+          selectedBookId={selectedFileBookId}
+          onSelectBookId={setSelectedFileBookId}
+        />
+      </div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

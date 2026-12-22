@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/dashboards/AdminPrimitives";
-import { listAdminAuthors, listAdminBooks, listAdminUniverses } from "@/services/cms/queries";
+import {
+  listAdminAccessCodes,
+  listAdminAuthors,
+  listAdminBookFiles,
+  listAdminBooks,
+  listAdminUniverses,
+} from "@/services/cms/queries";
 import { BookAdminClient } from "./BookAdminClient";
 
 export const metadata: Metadata = {
@@ -8,23 +14,27 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminBooksPage() {
-  const [books, authors, universes] = await Promise.all([
+  const [books, authors, universes, bookFiles, accessCodes] = await Promise.all([
     listAdminBooks(),
     listAdminAuthors(),
     listAdminUniverses(),
+    listAdminBookFiles(),
+    listAdminAccessCodes(),
   ]);
 
   return (
     <div>
       <AdminPageHeader
         eyebrow="Publishing CMS"
-        title="Books & Publication Approvals"
-        subtitle="Create publications, manage dual-currency LKR/USD pricing, review author submissions, and control publishing status."
+        title="Books, Files & Access Codes"
+        subtitle="Create or edit publications, upload Full PDF/EPUB and preview files, manage free access codes, and control publishing status."
       />
       <BookAdminClient
         books={books}
         authors={authors.map((a) => ({ id: a.id, label: a.pen_name }))}
         universes={universes.map((u) => ({ id: u.id, label: u.name }))}
+        bookFiles={bookFiles}
+        accessCodes={accessCodes}
       />
     </div>
   );
