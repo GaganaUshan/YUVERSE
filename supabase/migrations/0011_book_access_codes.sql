@@ -46,13 +46,15 @@ ALTER TABLE public.book_access_code_redemptions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "admins_manage_book_access_codes" ON public.book_access_codes;
 CREATE POLICY "admins_manage_book_access_codes" ON public.book_access_codes
-  FOR ALL USING (public.is_publishing_admin());
+  FOR ALL USING (public.has_permission('books:write'));
 
 DROP POLICY IF EXISTS "readers_view_own_code_redemptions" ON public.book_access_code_redemptions;
 CREATE POLICY "readers_view_own_code_redemptions" ON public.book_access_code_redemptions
-  FOR SELECT USING (user_id = auth.uid() OR public.is_publishing_admin());
+  FOR SELECT USING (user_id = auth.uid() OR public.has_permission('books:write'));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.book_access_codes TO authenticated;
 GRANT SELECT, INSERT ON TABLE public.book_access_code_redemptions TO authenticated;
 GRANT ALL PRIVILEGES ON TABLE public.book_access_codes TO service_role;
 GRANT ALL PRIVILEGES ON TABLE public.book_access_code_redemptions TO service_role;
+
+NOTIFY pgrst, 'reload schema';
