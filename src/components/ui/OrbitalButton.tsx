@@ -17,10 +17,10 @@ export function OrbitalButton({ href, label }: OrbitalButtonProps) {
         <span className={styles.label}>{label}</span>
       </span>
       <span className={styles.arrow} aria-hidden="true">
-        <svg width="54" height="16" viewBox="0 0 54 16" fill="none">
-          <path d="M0 8H51" stroke="currentColor" strokeWidth="1.2" />
+        <svg width="36" height="16" viewBox="0 0 36 16" fill="none">
+          <path d="M0 8H33" stroke="currentColor" strokeWidth="1.2" />
           <path
-            d="M44.5 2L51.5 8L44.5 14"
+            d="M27 2.5L33.5 8L27 13.5"
             stroke="currentColor"
             strokeWidth="1.2"
             strokeLinecap="round"

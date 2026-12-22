@@ -17,6 +17,13 @@ export function Reveal({ children, delayMs = 0, className = "" }: RevealProps) {
     const el = ref.current;
     if (!el) return;
 
+    // Immediately reveal if already near or inside the viewport
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight + 120) {
+      setVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
@@ -24,11 +31,17 @@ export function Reveal({ children, delayMs = 0, className = "" }: RevealProps) {
           observer.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -36px 0px" },
+      { threshold: 0.01, rootMargin: "120px 0px 120px 0px" },
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+
+    // Safety fallback so no section can ever remain stuck hidden
+    const fallback = window.setTimeout(() => setVisible(true), 1200);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallback);
+    };
   }, []);
 
   return (
