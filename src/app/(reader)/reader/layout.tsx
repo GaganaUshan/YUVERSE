@@ -16,7 +16,11 @@ export default async function ReaderPortalLayout({ children }: { children: React
 
   const user = await requireAuth("/login?redirect=/reader/dashboard");
   return (
-    <ReaderShell userEmail={user.email} isDevPreview={false}>
+    <ReaderShell
+      userEmail={user.email}
+      avatarUrl={user.profile?.avatar_url ?? null}
+      isDevPreview={false}
+    >
       {children}
     </ReaderShell>
   );

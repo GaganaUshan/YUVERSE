@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -30,8 +31,18 @@ export default async function AuthorsDirectoryPage() {
         {authors.map((author) => (
           <Card key={author.id} variant="surface" padding="lg">
             <div className={styles.authorRow}>
-              <div className={styles.avatarCircle} aria-hidden="true">
-                {author.pen_name.charAt(0)}
+              <div className={styles.avatarCircle}>
+                {author.portrait_url ? (
+                  <Image
+                    src={author.portrait_url}
+                    alt={author.pen_name}
+                    width={82}
+                    height={82}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <span aria-hidden="true">{author.pen_name.charAt(0)}</span>
+                )}
               </div>
               <div>
                 <h2 style={{ fontSize: "1.45rem" }}>{author.pen_name}</h2>

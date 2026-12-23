@@ -121,8 +121,20 @@ export async function updateReaderProfileAction(
     await destroyCloudinaryAssetByUrl(prevAvatar);
   }
 
+  // Keep linked author portrait in sync if they have an author profile without a separate portrait
+  if (nextAvatar) {
+    const admin = createSupabaseAdminClient();
+    await admin
+      .from("authors")
+      .update({ portrait_url: nextAvatar })
+      .eq("profile_id", user.id)
+      .is("portrait_url", null);
+  }
+
   revalidatePath("/reader/profile");
   revalidatePath("/reader/dashboard");
+  revalidatePath("/authors");
+  revalidatePath("/");
   return { success: true, message: "Profile updated successfully." };
 }
 

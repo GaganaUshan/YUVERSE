@@ -578,13 +578,28 @@ export async function getPublicAuthors(): Promise<PublicAuthor[]> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("authors")
-    .select("id, pen_name, slug, short_bio, full_bio, portrait_url, country, website_url, is_featured, is_verified")
+    .select(
+      "id, pen_name, slug, short_bio, full_bio, portrait_url, country, website_url, is_featured, is_verified, profiles(avatar_url)",
+    )
     .eq("status", "active")
     .is("deleted_at", null)
     .order("is_featured", { ascending: false })
     .order("pen_name", { ascending: true });
 
-  return (data ?? []) as PublicAuthor[];
+  type RawAuthor = PublicAuthor & { profiles: { avatar_url: string | null } | null };
+
+  return ((data ?? []) as unknown as RawAuthor[]).map((row) => ({
+    id: row.id,
+    pen_name: row.pen_name,
+    slug: row.slug,
+    short_bio: row.short_bio,
+    full_bio: row.full_bio,
+    portrait_url: row.portrait_url ?? row.profiles?.avatar_url ?? null,
+    country: row.country,
+    website_url: row.website_url,
+    is_featured: row.is_featured,
+    is_verified: row.is_verified,
+  }));
 }
 
 export async function getPublicAuthorBySlug(slug: string): Promise<{

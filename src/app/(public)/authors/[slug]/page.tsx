@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -30,7 +31,17 @@ export default async function AuthorProfilePage({
       <Card variant="translucent" padding="lg">
         <div className={styles.authorRow}>
           <div className={styles.avatarCircle} style={{ width: "96px", height: "96px", fontSize: "2.2rem" }}>
-            {author.pen_name.charAt(0)}
+            {author.portrait_url ? (
+              <Image
+                src={author.portrait_url}
+                alt={author.pen_name}
+                width={96}
+                height={96}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              <span aria-hidden="true">{author.pen_name.charAt(0)}</span>
+            )}
           </div>
           <div>
             <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.5rem" }}>

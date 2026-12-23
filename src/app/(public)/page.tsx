@@ -328,8 +328,18 @@ export default async function HomePage() {
             {featuredAuthors.map((author) => (
               <Card key={author.id} variant="surface" padding="md">
                 <div className={styles.authorRow}>
-                  <div className={styles.avatarCircle} aria-hidden="true">
-                    {author.pen_name.charAt(0)}
+                  <div className={styles.avatarCircle}>
+                    {author.portrait_url ? (
+                      <Image
+                        src={author.portrait_url}
+                        alt={author.pen_name}
+                        width={82}
+                        height={82}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <span aria-hidden="true">{author.pen_name.charAt(0)}</span>
+                    )}
                   </div>
                   <div>
                     <h3 style={{ fontSize: "1.35rem" }}>{author.pen_name}</h3>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -35,10 +36,12 @@ const READER_NAV = [
 export function ReaderShell({
   children,
   userEmail,
+  avatarUrl,
   isDevPreview,
 }: {
   children: ReactNode;
   userEmail: string;
+  avatarUrl?: string | null;
   isDevPreview: boolean;
 }) {
   const pathname = usePathname();
@@ -102,8 +105,18 @@ export function ReaderShell({
             {isDevPreview && <Badge tone="warning">Dev Preview</Badge>}
             <ThemeToggle />
             <Link href="/reader/profile" className={styles.avatarPill}>
-              <span className={styles.avatarDot} aria-hidden="true">
-                {displayHandle.charAt(0).toUpperCase()}
+              <span className={styles.avatarDot} style={{ overflow: "hidden" }}>
+                {avatarUrl ? (
+                  <Image
+                    src={avatarUrl}
+                    alt={displayHandle}
+                    width={34}
+                    height={34}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <span aria-hidden="true">{displayHandle.charAt(0).toUpperCase()}</span>
+                )}
               </span>
               <span>{displayHandle}</span>
             </Link>
