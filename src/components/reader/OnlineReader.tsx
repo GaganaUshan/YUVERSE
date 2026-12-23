@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { DownloadFileButton } from "./DownloadFileButton";
+import { PdfCanvasReader } from "./PdfCanvasReader";
 import { RedeemCodeBox } from "./RedeemCodeBox";
 import { createBookmarkAction } from "@/services/reader/actions";
 import { formatCurrency } from "@/lib/utils/format";
@@ -39,12 +40,36 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
   const [bookmarkNote, setBookmarkNote] = useState("");
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [isSavingBm, startBmTransition] = useTransition();
+  const [pdfProgressPct, setPdfProgressPct] = useState<number>(0);
 
   const currentChapter = session.chapters[chapterIndex];
+  const isPdfMode = Boolean(session.pdfUrl && (!currentChapter || session.chapters.length === 0));
   const totalAvailable = session.chapters.length;
-  const percentComplete =
-    totalAvailable > 0 ? Math.round(((chapterIndex + 1) / totalAvailable) * 100) : 0;
+  const percentComplete = isPdfMode
+    ? pdfProgressPct
+    : totalAvailable > 0
+      ? Math.round(((chapterIndex + 1) / totalAvailable) * 100)
+      : 0;
   const isLastPreviewChapter = !session.hasEntitlement && chapterIndex === totalAvailable - 1;
+
+  const handlePdfPageChange = useCallback(
+    (page: number, totalPages: number) => {
+      const pct = totalPages > 0 ? Math.round((page / totalPages) * 100) : 0;
+      setPdfProgressPct(pct);
+      if (!session.isAuthenticated) return;
+      fetch("/api/reader/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookId: session.bookId,
+          currentChapterNumber: page,
+          scrollOffset: 0,
+          percentComplete: pct,
+        }),
+      }).catch(() => {});
+    },
+    [session.isAuthenticated, session.bookId],
+  );
 
   // Persist reading progress automatically for authenticated readers
   useEffect(() => {
@@ -269,17 +294,11 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
                 </div>
               )}
             </div>
-            <iframe
-              src={`${session.pdfUrl}#toolbar=1&navpanes=0`}
-              title={`${session.title} PDF Reader`}
-              style={{
-                width: "100%",
-                height: "80vh",
-                minHeight: 560,
-                border: "1px solid var(--border-default)",
-                borderRadius: 12,
-                background: "#ffffff",
-              }}
+            <PdfCanvasReader
+              pdfUrl={session.pdfUrl}
+              title={session.title}
+              initialPage={session.initialChapterNumber}
+              onPageChange={handlePdfPageChange}
             />
           </section>
         ) : currentChapter ? (
@@ -338,32 +357,34 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
           </section>
         )}
 
-        {/* Chapter Navigation Footer */}
-        <nav className={styles.chapterFooter} aria-label="Chapter navigation">
-          <Button
-            variant="outline"
-            disabled={chapterIndex <= 0}
-            onClick={() => {
-              setChapterIndex((i) => Math.max(0, i - 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          >
-            <ArrowLeft size={15} /> Previous Chapter
-          </Button>
-          <span className={styles.pageCounter}>
-            {chapterIndex + 1} / {Math.max(1, totalAvailable)}
-          </span>
-          <Button
-            variant="primary"
-            disabled={chapterIndex >= totalAvailable - 1}
-            onClick={() => {
-              setChapterIndex((i) => Math.min(totalAvailable - 1, i + 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          >
-            Next Chapter <ArrowRight size={15} />
-          </Button>
-        </nav>
+        {/* Chapter Navigation Footer (text chapters mode only) */}
+        {!isPdfMode && totalAvailable > 0 && (
+          <nav className={styles.chapterFooter} aria-label="Chapter navigation">
+            <Button
+              variant="outline"
+              disabled={chapterIndex <= 0}
+              onClick={() => {
+                setChapterIndex((i) => Math.max(0, i - 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              <ArrowLeft size={15} /> Previous Chapter
+            </Button>
+            <span className={styles.pageCounter}>
+              {chapterIndex + 1} / {Math.max(1, totalAvailable)}
+            </span>
+            <Button
+              variant="primary"
+              disabled={chapterIndex >= totalAvailable - 1}
+              onClick={() => {
+                setChapterIndex((i) => Math.min(totalAvailable - 1, i + 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              Next Chapter <ArrowRight size={15} />
+            </Button>
+          </nav>
+        )}
       </main>
     </div>
   );

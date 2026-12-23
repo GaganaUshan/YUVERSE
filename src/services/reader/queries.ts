@@ -255,10 +255,12 @@ export async function getReaderBookSession(slug: string): Promise<ReaderBookSess
     }
   }
 
-  // Clamp resume chapter to available chapters
-  const maxAvailable = chapters[chapters.length - 1]?.chapter_number ?? 1;
-  if (initialChapterNumber > maxAvailable) {
-    initialChapterNumber = chapters[0]?.chapter_number ?? 1;
+  // Clamp resume chapter to available chapters (only when text chapters exist; PDF mode uses page number)
+  if (chapters.length > 0) {
+    const maxAvailable = chapters[chapters.length - 1]?.chapter_number ?? 1;
+    if (initialChapterNumber > maxAvailable) {
+      initialChapterNumber = chapters[0]?.chapter_number ?? 1;
+    }
   }
 
   type RawAuthorJoin = { authors: { pen_name: string } | null };
