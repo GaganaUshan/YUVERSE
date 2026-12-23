@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { getCurrentUserContext, hasAnyRole } from "@/lib/permissions/rbac";
 import { destroyCloudinaryAssetByUrl } from "@/lib/cloudinary/sign";
@@ -61,6 +62,7 @@ export async function saveAuthorDraftAction(
     isbn: parsed.data.isbn || null,
     edition: parsed.data.edition,
     page_count: parsed.data.pageCount ?? null,
+    universe_id: parsed.data.universeId || null,
   };
 
   let bookId = parsed.data.id;
@@ -87,6 +89,17 @@ export async function saveAuthorDraftAction(
       author_id: authorRow.id,
       role: "primary_author",
       display_order: 1,
+    });
+  }
+
+  // Sync series link if provided
+  const admin = createSupabaseAdminClient();
+  await admin.from("series_books").delete().eq("book_id", bookId);
+  if (parsed.data.seriesId) {
+    await admin.from("series_books").insert({
+      series_id: parsed.data.seriesId,
+      book_id: bookId,
+      sequence_number: parsed.data.seriesSequence ?? 1,
     });
   }
 

@@ -6,6 +6,7 @@ export const ALLOWED_MEDIA_FOLDERS = [
   "yuverse/authors",
   "yuverse/banners",
   "yuverse/promo",
+  "yuverse/avatars",
 ] as const;
 
 export type MediaFolder = (typeof ALLOWED_MEDIA_FOLDERS)[number];

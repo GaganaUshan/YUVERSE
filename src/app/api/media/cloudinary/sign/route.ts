@@ -13,13 +13,10 @@ const signRequestSchema = z.object({
 
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserContext();
-  if (
-    !user ||
-    !hasAnyRole(user, ["author", "publishing_admin", "super_admin"])
-  ) {
+  if (!user) {
     return NextResponse.json(
-      { error: { code: "FORBIDDEN", message: "Media upload signing requires Author or Admin role." } },
-      { status: 403 },
+      { error: { code: "UNAUTHORIZED", message: "Please sign in to upload media." } },
+      { status: 401 },
     );
   }
 
@@ -44,6 +41,14 @@ export async function POST(request: NextRequest) {
         },
       },
       { status: 400 },
+    );
+  }
+
+  const isEditorial = hasAnyRole(user, ["author", "publishing_admin", "super_admin"]);
+  if (parsed.data.folder !== "yuverse/avatars" && !isEditorial) {
+    return NextResponse.json(
+      { error: { code: "FORBIDDEN", message: "Media upload signing requires Author or Admin role." } },
+      { status: 403 },
     );
   }
 

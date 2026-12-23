@@ -17,6 +17,9 @@ export const authorDraftBookSchema = z.object({
   isbn: z.string().trim().max(40).optional().or(z.literal("")),
   edition: z.string().trim().max(80).default("First Edition"),
   pageCount: z.coerce.number().int().min(0).max(10000).optional(),
+  universeId: z.string().uuid().optional().or(z.literal("")),
+  seriesId: z.string().uuid().optional().or(z.literal("")),
+  seriesSequence: z.coerce.number().positive().max(999).optional(),
   priceLkr: z.coerce.number().min(0).default(0),
   priceUsd: z.coerce.number().min(0).default(0),
 });

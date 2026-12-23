@@ -2,9 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
-import { getCurrentUserContext } from "@/lib/permissions/rbac";
+import { getCurrentUserContext, hasRole } from "@/lib/permissions/rbac";
+import { destroyCloudinaryAssetByUrl } from "@/lib/cloudinary/sign";
+import { recordAuditLog } from "@/lib/utils/audit";
+import { slugify } from "@/lib/utils/format";
 import {
+  authorRequestSchema,
   createBookmarkSchema,
   deleteBookmarkSchema,
   readerProfileSchema,
@@ -82,6 +87,7 @@ export async function updateReaderProfileAction(
   const parsed = readerProfileSchema.safeParse({
     fullName: formData.get("fullName"),
     displayName: formData.get("displayName"),
+    avatarUrl: formData.get("avatarUrl") || "",
     bio: formData.get("bio") || "",
     preferredCurrency: formData.get("preferredCurrency") || "LKR",
   });
@@ -95,11 +101,15 @@ export async function updateReaderProfileAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  const prevAvatar = user.profile?.avatar_url ?? null;
+  const nextAvatar = parsed.data.avatarUrl || null;
+
   const { error } = await supabase
     .from("profiles")
     .update({
       full_name: parsed.data.fullName,
       display_name: parsed.data.displayName,
+      avatar_url: nextAvatar,
       bio: parsed.data.bio || null,
       preferred_currency: parsed.data.preferredCurrency,
     })
@@ -107,8 +117,115 @@ export async function updateReaderProfileAction(
 
   if (error) return { success: false, message: error.message };
 
+  if (prevAvatar && prevAvatar !== nextAvatar) {
+    await destroyCloudinaryAssetByUrl(prevAvatar);
+  }
+
   revalidatePath("/reader/profile");
-  return { success: true, message: "Reader profile updated." };
+  revalidatePath("/reader/dashboard");
+  return { success: true, message: "Profile updated successfully." };
+}
+
+export async function requestAuthorAccountAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) {
+    return { success: false, message: "Connect Supabase to submit an author request." };
+  }
+
+  const user = await getCurrentUserContext();
+  if (!user) return { success: false, message: "Please sign in first." };
+
+  if (hasRole(user, "author")) {
+    return { success: true, message: "Your account already has Author Studio access!" };
+  }
+
+  const parsed = authorRequestSchema.safeParse({
+    penName: formData.get("penName"),
+    country: formData.get("country") || "",
+    shortBio: formData.get("shortBio"),
+    pitch: formData.get("pitch"),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please complete the author application fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const baseSlug = slugify(parsed.data.penName) || `author-${user.id.slice(0, 8)}`;
+
+  const { data: existing } = await admin
+    .from("authors")
+    .select("id, status")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  const socialPayload = {
+    author_request_status: "pending",
+    author_request_pitch: parsed.data.pitch,
+    requested_at: new Date().toISOString(),
+  };
+
+  if (existing) {
+    const { error } = await admin
+      .from("authors")
+      .update({
+        pen_name: parsed.data.penName,
+        country: parsed.data.country || null,
+        short_bio: parsed.data.shortBio,
+        portrait_url: user.profile?.avatar_url ?? null,
+        social_links: socialPayload,
+        status: "inactive",
+        deleted_at: null,
+      })
+      .eq("id", existing.id);
+    if (error) return { success: false, message: error.message };
+  } else {
+    // Ensure unique slug
+    let slug = baseSlug;
+    const { data: slugClash } = await admin
+      .from("authors")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (slugClash) {
+      slug = `${baseSlug}-${user.id.slice(0, 6)}`;
+    }
+
+    const { error } = await admin.from("authors").insert({
+      profile_id: user.id,
+      pen_name: parsed.data.penName,
+      slug,
+      country: parsed.data.country || null,
+      short_bio: parsed.data.shortBio,
+      portrait_url: user.profile?.avatar_url ?? null,
+      social_links: socialPayload,
+      is_verified: false,
+      is_featured: false,
+      status: "inactive",
+    });
+    if (error) return { success: false, message: error.message };
+  }
+
+  await recordAuditLog({
+    actorId: user.id,
+    actorRole: user.roles[0] ?? "reader",
+    action: "author_request.submitted",
+    entityType: "authors",
+    afterState: { pen_name: parsed.data.penName, email: user.email },
+  });
+
+  revalidatePath("/reader/profile");
+  revalidatePath("/admin/authors");
+  return {
+    success: true,
+    message: "Your request to become a Yuverse Author has been sent to our editorial team for review!",
+  };
 }
 
 export async function updateReaderSettingsAction(

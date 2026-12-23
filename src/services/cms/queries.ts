@@ -328,6 +328,51 @@ export async function listAdminAccessCodes(): Promise<AdminAccessCodeRow[]> {
   }));
 }
 
+export interface PendingAuthorRequestRow {
+  id: string;
+  pen_name: string;
+  country: string | null;
+  short_bio: string | null;
+  pitch: string;
+  applicant_email: string;
+  requested_at: string;
+}
+
+export async function listPendingAuthorRequests(): Promise<PendingAuthorRequestRow[]> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from("authors")
+    .select("id, pen_name, country, short_bio, social_links, created_at, profiles(email)")
+    .eq("status", "inactive")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
+
+  type RawPending = {
+    id: string;
+    pen_name: string;
+    country: string | null;
+    short_bio: string | null;
+    social_links: Record<string, unknown> | null;
+    created_at: string;
+    profiles: { email: string } | null;
+  };
+
+  return ((data ?? []) as unknown as RawPending[])
+    .filter((row) => row.social_links?.author_request_status === "pending")
+    .map((row) => ({
+      id: row.id,
+      pen_name: row.pen_name,
+      country: row.country,
+      short_bio: row.short_bio,
+      pitch: String(row.social_links?.author_request_pitch ?? ""),
+      applicant_email: row.profiles?.email ?? "—",
+      requested_at: String(row.social_links?.requested_at ?? row.created_at),
+    }));
+}
+
 export async function listAdminAuthors() {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) return DEV_AUTHORS;

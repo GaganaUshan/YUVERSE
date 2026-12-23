@@ -21,8 +21,16 @@ export const deleteBookmarkSchema = z.object({
 export const readerProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required.").max(120),
   displayName: z.string().trim().min(2, "Display name is required.").max(80),
+  avatarUrl: z.string().trim().url("Must be a valid URL.").optional().or(z.literal("")),
   bio: z.string().trim().max(500).optional().or(z.literal("")),
   preferredCurrency: z.enum(["LKR", "USD"]),
+});
+
+export const authorRequestSchema = z.object({
+  penName: z.string().trim().min(2, "Pen name is required.").max(120),
+  country: z.string().trim().max(80).optional().or(z.literal("")),
+  shortBio: z.string().trim().min(10, "Please share a short author bio (at least 10 characters).").max(400),
+  pitch: z.string().trim().min(10, "Briefly tell us what you plan to publish.").max(1500),
 });
 
 export const readerSettingsSchema = z.object({

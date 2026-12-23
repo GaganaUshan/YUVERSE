@@ -5,6 +5,7 @@ import { CheckCircle2, Lock, Save, Send } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
 import { CloudinaryImageField } from "@/components/ui/CloudinaryImageField";
+import { UniverseSeriesFields, type OptionItem } from "@/components/books/UniverseSeriesFields";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
@@ -40,11 +41,22 @@ export interface WizardInitialDraft {
   isbn?: string;
   edition?: string;
   pageCount?: number;
+  universeId?: string;
+  seriesId?: string;
+  seriesSequence?: number;
   priceLkr?: number;
   priceUsd?: number;
 }
 
-export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }) {
+export function BookCreationWizard({
+  initial,
+  universes = [],
+  seriesList = [],
+}: {
+  initial?: WizardInitialDraft;
+  universes?: OptionItem[];
+  seriesList?: OptionItem[];
+}) {
   const { pushToast } = useToast();
   const [step, setStep] = useState(0);
   const [bookId, setBookId] = useState<string | undefined>(initial?.id);
@@ -62,6 +74,9 @@ export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }
     isbn: initial?.isbn ?? "",
     edition: initial?.edition ?? "First Digital Edition",
     pageCount: String(initial?.pageCount ?? ""),
+    universeId: initial?.universeId ?? "",
+    seriesId: initial?.seriesId ?? "",
+    seriesSequence: String(initial?.seriesSequence ?? "1"),
     priceLkr: String(initial?.priceLkr ?? "2450.00"),
     priceUsd: String(initial?.priceUsd ?? "8.99"),
     coAuthorsNote: "",
@@ -87,6 +102,9 @@ export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }
         isbn: form.isbn,
         edition: form.edition,
         pageCount: form.pageCount ? Number(form.pageCount) : undefined,
+        universeId: form.universeId,
+        seriesId: form.seriesId,
+        seriesSequence: form.seriesSequence ? Number(form.seriesSequence) : 1,
         priceLkr: Number(form.priceLkr || 0),
         priceUsd: Number(form.priceUsd || 0),
       });
@@ -111,6 +129,9 @@ export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }
     form.isbn,
     form.edition,
     form.pageCount,
+    form.universeId,
+    form.seriesId,
+    form.seriesSequence,
     form.priceLkr,
     form.priceUsd,
   ]);
@@ -129,6 +150,9 @@ export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }
         isbn: form.isbn,
         edition: form.edition,
         pageCount: form.pageCount ? Number(form.pageCount) : undefined,
+        universeId: form.universeId,
+        seriesId: form.seriesId,
+        seriesSequence: form.seriesSequence ? Number(form.seriesSequence) : 1,
         priceLkr: Number(form.priceLkr || 0),
         priceUsd: Number(form.priceUsd || 0),
       });
@@ -270,13 +294,26 @@ export function BookCreationWizard({ initial }: { initial?: WizardInitialDraft }
         )}
 
         {step === 2 && (
-          <Input
-            id="wiz-genres"
-            label="Target Genres, Series & Universe Notes"
-            value={form.genresNote}
-            onChange={(e) => setForm((f) => ({ ...f, genresNote: e.target.value }))}
-            hint="Editorial links your book to canonical genres, series, and universes during review."
-          />
+          <div className={styles.sectionStack}>
+            <UniverseSeriesFields
+              initialUniverses={universes}
+              initialSeries={seriesList}
+              universeId={form.universeId}
+              seriesId={form.seriesId}
+              seriesSequence={form.seriesSequence}
+              onUniverseChange={(id) => setForm((f) => ({ ...f, universeId: id }))}
+              onSeriesChange={(id) => setForm((f) => ({ ...f, seriesId: id }))}
+              onSequenceChange={(seq) => setForm((f) => ({ ...f, seriesSequence: seq }))}
+              idPrefix="wiz-book"
+            />
+            <Input
+              id="wiz-genres"
+              label="Target Genres & Notes"
+              value={form.genresNote}
+              onChange={(e) => setForm((f) => ({ ...f, genresNote: e.target.value }))}
+              hint="Editorial links your book to canonical genres during review."
+            />
+          </div>
         )}
 
         {step === 3 && (

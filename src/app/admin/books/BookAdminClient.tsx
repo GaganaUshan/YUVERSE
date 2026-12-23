@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { formatCurrency, slugify } from "@/lib/utils/format";
 import type { AdminAccessCodeRow, AdminBookFileRow, AdminBookRow } from "@/services/cms/queries";
+import { UniverseSeriesFields } from "@/components/books/UniverseSeriesFields";
 import { BookFilesAndCodesPanel } from "./BookFilesAndCodesPanel";
 import styles from "@/components/dashboards/AdminCommon.module.css";
 
@@ -355,38 +356,16 @@ export function BookAdminClient({
                 ...authors.map((a) => ({ value: a.id, label: a.label })),
               ]}
             />
-            <Select
-              id="book-universe"
-              name="universeId"
-              label="Fictional Universe"
-              value={form.universeId}
-              onChange={(e) => setForm((prev) => ({ ...prev, universeId: e.target.value }))}
-              options={[
-                { value: "", label: "Standalone / None" },
-                ...universes.map((u) => ({ value: u.id, label: u.label })),
-              ]}
-            />
-            <Select
-              id="book-series"
-              name="seriesId"
-              label="Book Series"
-              value={form.seriesId}
-              onChange={(e) => setForm((prev) => ({ ...prev, seriesId: e.target.value }))}
-              options={[
-                { value: "", label: "Standalone / Not in a Series" },
-                ...seriesList.map((s) => ({ value: s.id, label: s.label })),
-              ]}
-            />
-            <Input
-              id="book-series-seq"
-              name="seriesSequence"
-              type="number"
-              step="0.5"
-              min="0.5"
-              label="Series Book Number"
-              placeholder="1"
-              value={form.seriesSequence}
-              onChange={(e) => setForm((prev) => ({ ...prev, seriesSequence: e.target.value }))}
+            <UniverseSeriesFields
+              initialUniverses={universes}
+              initialSeries={seriesList}
+              universeId={form.universeId}
+              seriesId={form.seriesId}
+              seriesSequence={form.seriesSequence}
+              onUniverseChange={(id) => setForm((prev) => ({ ...prev, universeId: id }))}
+              onSeriesChange={(id) => setForm((prev) => ({ ...prev, seriesId: id }))}
+              onSequenceChange={(seq) => setForm((prev) => ({ ...prev, seriesSequence: seq }))}
+              idPrefix="admin-book"
             />
             <Input
               id="book-edition"

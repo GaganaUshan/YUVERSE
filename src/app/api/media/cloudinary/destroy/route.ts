@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getCurrentUserContext, hasAnyRole } from "@/lib/permissions/rbac";
-import { destroyCloudinaryAssetByUrl, isCloudinaryConfigured } from "@/lib/cloudinary/sign";
+import {
+  destroyCloudinaryAssetByUrl,
+  extractCloudinaryPublicId,
+  isCloudinaryConfigured,
+} from "@/lib/cloudinary/sign";
 
 const destroySchema = z.object({
   url: z.string().url(),
@@ -9,10 +13,10 @@ const destroySchema = z.object({
 
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserContext();
-  if (!user || !hasAnyRole(user, ["author", "publishing_admin", "super_admin"])) {
+  if (!user) {
     return NextResponse.json(
-      { error: { code: "FORBIDDEN", message: "Media deletion requires Author or Admin role." } },
-      { status: 403 },
+      { error: { code: "UNAUTHORIZED", message: "Please sign in first." } },
+      { status: 401 },
     );
   }
 
@@ -31,6 +35,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: { code: "VALIDATION_ERROR", message: "Valid Cloudinary URL required." } },
       { status: 400 },
+    );
+  }
+
+  const publicId = extractCloudinaryPublicId(parsed.data.url);
+  const isEditorial = hasAnyRole(user, ["author", "publishing_admin", "super_admin"]);
+  if (!isEditorial && (!publicId || !publicId.startsWith("yuverse/avatars/"))) {
+    return NextResponse.json(
+      { error: { code: "FORBIDDEN", message: "Media deletion requires Author or Admin role." } },
+      { status: 403 },
     );
   }
 

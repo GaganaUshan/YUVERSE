@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
-import { assertServerPermission } from "@/lib/permissions/rbac";
+import { assertServerPermission, getCurrentUserContext, hasAnyRole } from "@/lib/permissions/rbac";
 import { destroyCloudinaryAssetByUrl } from "@/lib/cloudinary/sign";
 import { recordAuditLog } from "@/lib/utils/audit";
+import { slugify } from "@/lib/utils/format";
 import {
   authorFormSchema,
   bookFormSchema,
@@ -22,7 +23,7 @@ import {
 } from "@/lib/validation/cms";
 import type { ActionResult } from "@/types/domain";
 
-function unconfiguredResult(): ActionResult {
+function unconfiguredResult<T = undefined>(): ActionResult<T> {
   return {
     success: false,
     message:
@@ -803,6 +804,162 @@ export async function deleteSeriesAction(formData: FormData): Promise<ActionResu
   return { success: true, message: `"${existing.name}" has been deleted.` };
 }
 
+/**
+ * Quick inline Universe creation usable by both Admins and Authors
+ * directly inside book creation/editing forms.
+ */
+export async function quickCreateUniverseAction(input: {
+  name: string;
+  slug: string;
+  tagline?: string;
+  description?: string;
+}): Promise<ActionResult<{ id: string; label: string }>> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await getCurrentUserContext();
+  if (!actor || !hasAnyRole(actor, ["author", "publishing_admin", "super_admin"])) {
+    return { success: false, message: "Author or Admin access required." };
+  }
+
+  const parsed = universeFormSchema.safeParse({
+    name: input.name,
+    slug: input.slug,
+    tagline: input.tagline ?? "",
+    description: input.description ?? "",
+    bannerUrl: "",
+    isFeatured: false,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please provide a valid universe name and slug.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin
+    .from("universes")
+    .insert({
+      name: parsed.data.name,
+      slug: parsed.data.slug,
+      tagline: parsed.data.tagline || null,
+      description: parsed.data.description || null,
+      is_featured: false,
+      created_by: actor.id,
+    })
+    .select("id, name")
+    .single();
+
+  if (error || !data) {
+    return {
+      success: false,
+      message:
+        error?.code === "23505"
+          ? "A universe with that slug already exists."
+          : (error?.message ?? "Failed to create universe."),
+    };
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "universe.created",
+    entityType: "universes",
+    entityId: data.id,
+    afterState: { name: data.name, slug: parsed.data.slug },
+  });
+
+  revalidatePath("/admin/universes");
+  revalidatePath("/admin/books");
+  revalidatePath("/author/books/new");
+  revalidatePath("/universes");
+  return {
+    success: true,
+    message: `Universe "${data.name}" created and selected.`,
+    data: { id: data.id, label: data.name },
+  };
+}
+
+/**
+ * Quick inline Series creation usable by both Admins and Authors
+ * directly inside book creation/editing forms.
+ */
+export async function quickCreateSeriesAction(input: {
+  name: string;
+  slug: string;
+  universeId?: string;
+  description?: string;
+}): Promise<ActionResult<{ id: string; label: string }>> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+
+  const actor = await getCurrentUserContext();
+  if (!actor || !hasAnyRole(actor, ["author", "publishing_admin", "super_admin"])) {
+    return { success: false, message: "Author or Admin access required." };
+  }
+
+  const parsed = seriesFormSchema.safeParse({
+    name: input.name,
+    slug: input.slug,
+    universeId: input.universeId ?? "",
+    description: input.description ?? "",
+    isFeatured: false,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please provide a valid series name and slug.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin
+    .from("series")
+    .insert({
+      name: parsed.data.name,
+      slug: parsed.data.slug,
+      universe_id: parsed.data.universeId || null,
+      description: parsed.data.description || null,
+      is_featured: false,
+      created_by: actor.id,
+    })
+    .select("id, name")
+    .single();
+
+  if (error || !data) {
+    return {
+      success: false,
+      message:
+        error?.code === "23505"
+          ? "A book series with that slug already exists."
+          : (error?.message ?? "Failed to create book series."),
+    };
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "series.created",
+    entityType: "series",
+    entityId: data.id,
+    afterState: { name: data.name, slug: parsed.data.slug, universe_id: parsed.data.universeId || null },
+  });
+
+  revalidatePath("/admin/series");
+  revalidatePath("/admin/books");
+  revalidatePath("/author/books/new");
+  revalidatePath("/series");
+  revalidatePath("/universes");
+  return {
+    success: true,
+    message: `Book series "${data.name}" created and selected.`,
+    data: { id: data.id, label: data.name },
+  };
+}
+
 export async function moderateReviewAction(formData: FormData): Promise<ActionResult> {
   if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
   const actor = await assertServerPermission("reviews:moderate");
@@ -1000,6 +1157,44 @@ export async function manageUserRoleAction(formData: FormData): Promise<ActionRe
         { onConflict: "user_id,role_id" },
       );
     if (error) return { success: false, message: error.message };
+
+    // Auto-provision or activate linked public.authors profile when assigning 'author' role
+    if (parsed.data.roleSlug === "author") {
+      const admin = createSupabaseAdminClient();
+      const { data: existingAuthor } = await admin
+        .from("authors")
+        .select("id")
+        .eq("profile_id", parsed.data.userId)
+        .maybeSingle();
+
+      if (existingAuthor) {
+        await admin
+          .from("authors")
+          .update({ status: "active", deleted_at: null })
+          .eq("id", existingAuthor.id);
+      } else {
+        const { data: prof } = await admin
+          .from("profiles")
+          .select("full_name, display_name, email, avatar_url")
+          .eq("id", parsed.data.userId)
+          .maybeSingle();
+
+        const penName =
+          prof?.display_name || prof?.full_name || prof?.email?.split("@")[0] || "Yuverse Author";
+        let slug = slugify(penName) || `author-${parsed.data.userId.slice(0, 8)}`;
+        const { data: clash } = await admin.from("authors").select("id").eq("slug", slug).maybeSingle();
+        if (clash) slug = `${slug}-${parsed.data.userId.slice(0, 6)}`;
+
+        await admin.from("authors").insert({
+          profile_id: parsed.data.userId,
+          pen_name: penName,
+          slug,
+          portrait_url: prof?.avatar_url ?? null,
+          status: "active",
+          is_verified: true,
+        });
+      }
+    }
   } else {
     if (parsed.data.roleSlug === "super_admin") {
       const { count } = await supabase
@@ -1028,5 +1223,92 @@ export async function manageUserRoleAction(formData: FormData): Promise<ActionRe
   });
 
   revalidatePath("/admin/roles");
+  revalidatePath("/admin/authors");
   return { success: true, message: "User role updated." };
+}
+
+export async function reviewAuthorRequestAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("authors:manage");
+
+  const authorId = String(formData.get("authorId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  if (!authorId || (decision !== "approve" && decision !== "decline")) {
+    return { success: false, message: "Invalid author request decision." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: authorRow } = await admin
+    .from("authors")
+    .select("id, profile_id, pen_name, social_links")
+    .eq("id", authorId)
+    .maybeSingle();
+
+  if (!authorRow) return { success: false, message: "Author request not found." };
+
+  const prevLinks = (authorRow.social_links ?? {}) as Record<string, unknown>;
+
+  if (decision === "approve") {
+    await admin
+      .from("authors")
+      .update({
+        status: "active",
+        is_verified: true,
+        social_links: {
+          ...prevLinks,
+          author_request_status: "approved",
+          reviewed_at: new Date().toISOString(),
+        },
+      })
+      .eq("id", authorId);
+
+    if (authorRow.profile_id) {
+      const { data: roleRow } = await admin
+        .from("roles")
+        .select("id")
+        .eq("slug", "author")
+        .maybeSingle();
+
+      if (roleRow) {
+        await admin
+          .from("user_roles")
+          .upsert(
+            { user_id: authorRow.profile_id, role_id: roleRow.id, assigned_by: actor.id },
+            { onConflict: "user_id,role_id" },
+          );
+      }
+    }
+  } else {
+    await admin
+      .from("authors")
+      .update({
+        status: "inactive",
+        social_links: {
+          ...prevLinks,
+          author_request_status: "declined",
+          reviewed_at: new Date().toISOString(),
+        },
+      })
+      .eq("id", authorId);
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: `author_request.${decision}d`,
+    entityType: "authors",
+    entityId: authorId,
+    afterState: { pen_name: authorRow.pen_name, decision },
+  });
+
+  revalidatePath("/admin/authors");
+  revalidatePath("/admin/roles");
+  revalidatePath("/authors");
+  return {
+    success: true,
+    message:
+      decision === "approve"
+        ? `Approved "${authorRow.pen_name}" as an active Yuverse Author!`
+        : `Declined author request for "${authorRow.pen_name}".`,
+  };
 }
