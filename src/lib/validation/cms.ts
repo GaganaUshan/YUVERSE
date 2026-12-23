@@ -19,6 +19,8 @@ export const bookFormSchema = z.object({
   publicationDate: z.string().optional().or(z.literal("")),
   pageCount: z.coerce.number().int().min(0).max(10000).optional(),
   universeId: z.string().uuid().optional().or(z.literal("")),
+  seriesId: z.string().uuid().optional().or(z.literal("")),
+  seriesSequence: z.coerce.number().positive().max(999).optional(),
   primaryAuthorId: z.string().uuid().optional().or(z.literal("")),
   priceLkr: z.coerce.number().min(0, "LKR price cannot be negative."),
   priceUsd: z.coerce.number().min(0, "USD price cannot be negative."),

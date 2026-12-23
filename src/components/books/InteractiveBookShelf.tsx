@@ -13,6 +13,7 @@ import styles from "./InteractiveBookShelf.module.css";
 interface ShelfCardData {
   id: string;
   title: string;
+  subtitle: string | null;
   slug: string;
   author: string;
   edition: string;
@@ -28,6 +29,7 @@ const PLACEHOLDER_SLOTS: ShelfCardData[] = [
   {
     id: "slot-1",
     title: "Your First Publication",
+    subtitle: null,
     slug: "",
     author: "Yuverse Publishing",
     edition: "Coming Soon • Slot I",
@@ -42,6 +44,7 @@ const PLACEHOLDER_SLOTS: ShelfCardData[] = [
   {
     id: "slot-2",
     title: "Upcoming Chronicle",
+    subtitle: null,
     slug: "",
     author: "Yuverse Publishing",
     edition: "Coming Soon • Slot II",
@@ -56,6 +59,7 @@ const PLACEHOLDER_SLOTS: ShelfCardData[] = [
   {
     id: "slot-3",
     title: "Featured Anthology",
+    subtitle: null,
     slug: "",
     author: "Yuverse Publishing",
     edition: "Coming Soon • Slot III",
@@ -86,6 +90,7 @@ export function InteractiveBookShelf({ books }: { books: PublicBook[] }) {
       ? books.slice(0, 6).map((b, idx) => ({
           id: b.id,
           title: b.title,
+          subtitle: b.subtitle,
           slug: b.slug,
           author: b.authors.map((a) => a.pen_name).join(", ") || "Yuverse Author",
           edition: b.edition,
@@ -177,6 +182,7 @@ export function InteractiveBookShelf({ books }: { books: PublicBook[] }) {
                   {!isExpanded && (
                     <div className={styles.collapsedCaption}>
                       <p className={styles.captionTitle}>{item.title}</p>
+                      {item.subtitle && <p className={styles.captionSubtitle}>{item.subtitle}</p>}
                       <p className={styles.captionAuthor}>{item.author}</p>
                     </div>
                   )}
@@ -198,6 +204,7 @@ export function InteractiveBookShelf({ books }: { books: PublicBook[] }) {
                     </div>
 
                     <h3 className={styles.drawerTitle}>{item.title}</h3>
+                    {item.subtitle && <p className={styles.drawerSubtitle}>{item.subtitle}</p>}
                     <p className={styles.drawerAuthor}>By {item.author}</p>
 
                     <p className={styles.drawerDesc}>{item.shortDescription}</p>

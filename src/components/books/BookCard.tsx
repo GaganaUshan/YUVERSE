@@ -81,6 +81,7 @@ export function BookCard({ book }: { book: PublicBook }) {
 
                 <p className={styles.fallbackEdition}>{book.edition}</p>
                 <h3 className={styles.fallbackTitle}>{book.title}</h3>
+                {book.subtitle && <p className={styles.fallbackSubtitle}>{book.subtitle}</p>}
                 <span className={styles.divider} />
                 <p className={styles.fallbackAuthor}>{authorLine}</p>
               </div>
@@ -97,6 +98,7 @@ export function BookCard({ book }: { book: PublicBook }) {
 
       <div className={styles.meta}>
         <h3 className={styles.title}>{book.title}</h3>
+        {book.subtitle && <p className={styles.subtitle}>{book.subtitle}</p>}
         <p className={styles.author}>{authorLine}</p>
         <div className={styles.priceRow}>
           {book.priceLkr !== null && <span>{formatCurrency(book.priceLkr, "LKR")}</span>}

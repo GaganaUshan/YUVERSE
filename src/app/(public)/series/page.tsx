@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { SeriesCard } from "@/components/books/SeriesCard";
+import { EmptyState } from "@/components/ui/Feedback";
 import { getPublicSeriesList } from "@/services/public/queries";
 import styles from "../public.module.css";
 
@@ -26,24 +24,18 @@ export default async function SeriesPage() {
         </div>
       </div>
 
-      <div className={styles.cardGrid3}>
-        {seriesList.map((s) => (
-          <Card key={s.id} variant="surface" padding="lg">
-            <Badge tone="gold">{s.universe?.name ?? "Standalone Series"}</Badge>
-            <h2 style={{ fontSize: "1.65rem", marginTop: "0.75rem", color: "var(--accent-gold-light)" }}>
-              {s.name}
-            </h2>
-            <p className={styles.bodyCopy} style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
-              {s.description}
-            </p>
-            <div style={{ marginTop: "1.25rem" }}>
-              <Button href={`/series/${s.slug}`} variant="outline" size="sm">
-                View Reading Order <ArrowRight size={14} />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+      {seriesList.length > 0 ? (
+        <div className={styles.cardGrid3}>
+          {seriesList.map((s) => (
+            <SeriesCard key={s.id} series={s} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="No Book Series Published Yet"
+          description="Create your first book series in Admin CMS → Book Series to display it here."
+        />
+      )}
     </div>
   );
 }

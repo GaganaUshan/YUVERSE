@@ -51,6 +51,8 @@ export async function upsertBookAction(
     publicationDate: formData.get("publicationDate") || "",
     pageCount: formData.get("pageCount") || undefined,
     universeId: formData.get("universeId") || "",
+    seriesId: formData.get("seriesId") || "",
+    seriesSequence: formData.get("seriesSequence") || undefined,
     primaryAuthorId: formData.get("primaryAuthorId") || "",
     priceLkr: formData.get("priceLkr"),
     priceUsd: formData.get("priceUsd"),
@@ -122,6 +124,16 @@ export async function upsertBookAction(
     );
   }
 
+  // Sync book <-> series assignment cleanly
+  await supabase.from("series_books").delete().eq("book_id", bookId);
+  if (parsed.data.seriesId) {
+    await supabase.from("series_books").insert({
+      series_id: parsed.data.seriesId,
+      book_id: bookId,
+      sequence_number: parsed.data.seriesSequence ?? 1,
+    });
+  }
+
   // Upsert LKR & USD active prices
   for (const [currency, amount] of [
     ["LKR", parsed.data.priceLkr],
@@ -154,6 +166,8 @@ export async function upsertBookAction(
   revalidatePath("/admin/books");
   revalidatePath("/admin/dashboard");
   revalidatePath("/catalogue");
+  revalidatePath("/series");
+  revalidatePath("/universes");
   revalidatePath("/");
   revalidatePath(`/books/${parsed.data.slug}`);
   return {

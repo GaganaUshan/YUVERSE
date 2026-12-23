@@ -41,6 +41,8 @@ interface BookFormState {
   slug: string;
   primaryAuthorId: string;
   universeId: string;
+  seriesId: string;
+  seriesSequence: string;
   coverImageUrl: string;
   priceLkr: string;
   priceUsd: string;
@@ -60,6 +62,8 @@ const EMPTY_BOOK_FORM: BookFormState = {
   slug: "",
   primaryAuthorId: "",
   universeId: "",
+  seriesId: "",
+  seriesSequence: "1",
   coverImageUrl: "",
   priceLkr: "2450.00",
   priceUsd: "8.99",
@@ -76,12 +80,14 @@ export function BookAdminClient({
   books,
   authors,
   universes,
+  seriesList,
   bookFiles,
   accessCodes,
 }: {
   books: AdminBookRow[];
   authors: OptionItem[];
   universes: OptionItem[];
+  seriesList: OptionItem[];
   bookFiles: AdminBookFileRow[];
   accessCodes: AdminAccessCodeRow[];
 }) {
@@ -120,6 +126,8 @@ export function BookAdminClient({
       slug: book.slug,
       primaryAuthorId: book.primaryAuthorId ?? "",
       universeId: book.universe_id ?? "",
+      seriesId: book.series_id ?? "",
+      seriesSequence: book.series_sequence !== null ? String(book.series_sequence) : "1",
       coverImageUrl: book.cover_image_url ?? "",
       priceLkr: book.priceLkr !== null ? String(book.priceLkr) : "2450.00",
       priceUsd: book.priceUsd !== null ? String(book.priceUsd) : "8.99",
@@ -357,6 +365,28 @@ export function BookAdminClient({
                 { value: "", label: "Standalone / None" },
                 ...universes.map((u) => ({ value: u.id, label: u.label })),
               ]}
+            />
+            <Select
+              id="book-series"
+              name="seriesId"
+              label="Book Series"
+              value={form.seriesId}
+              onChange={(e) => setForm((prev) => ({ ...prev, seriesId: e.target.value }))}
+              options={[
+                { value: "", label: "Standalone / Not in a Series" },
+                ...seriesList.map((s) => ({ value: s.id, label: s.label })),
+              ]}
+            />
+            <Input
+              id="book-series-seq"
+              name="seriesSequence"
+              type="number"
+              step="0.5"
+              min="0.5"
+              label="Series Book Number"
+              placeholder="1"
+              value={form.seriesSequence}
+              onChange={(e) => setForm((prev) => ({ ...prev, seriesSequence: e.target.value }))}
             />
             <Input
               id="book-edition"

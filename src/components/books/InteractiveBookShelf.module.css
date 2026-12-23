@@ -150,6 +150,14 @@
   color: var(--text-primary);
 }
 
+.captionSubtitle {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--accent-gold-light);
+  margin-top: 2px;
+}
+
 .captionAuthor {
   font-size: var(--text-xs);
   color: var(--text-muted);
@@ -220,6 +228,14 @@
   font-size: 1.55rem;
   color: var(--text-primary);
   line-height: 1.15;
+}
+
+.drawerSubtitle {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--accent-gold-light);
+  margin-top: -4px;
 }
 
 .drawerAuthor {

@@ -115,6 +115,8 @@ export interface AdminBookRow {
   isbn: string | null;
   publication_date: string | null;
   universe_id: string | null;
+  series_id: string | null;
+  series_sequence: number | null;
   primaryAuthorId: string | null;
   seo_title: string | null;
   seo_description: string | null;
@@ -168,6 +170,7 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
       publication_date, universe_id, seo_title, seo_description, status, edition, language,
       page_count, is_featured, published_at,
       book_authors(author_id, role, authors(pen_name)),
+      series_books(series_id, sequence_number),
       book_prices(currency, amount, is_active)
     `,
     )
@@ -206,6 +209,7 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
       role: string;
       authors: { pen_name: string } | null;
     }> | null;
+    series_books: Array<{ series_id: string; sequence_number: number }> | null;
     book_prices: Array<{ currency: CurrencyCode; amount: number; is_active: boolean }> | null;
   };
 
@@ -216,6 +220,7 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
     const primaryAuthor =
       (row.book_authors ?? []).find((ba) => ba.role === "primary_author") ??
       (row.book_authors ?? [])[0];
+    const firstSeries = (row.series_books ?? [])[0];
     return {
       id: row.id,
       title: row.title,
@@ -227,6 +232,8 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
       isbn: row.isbn,
       publication_date: row.publication_date,
       universe_id: row.universe_id,
+      series_id: firstSeries?.series_id ?? null,
+      series_sequence: firstSeries ? Number(firstSeries.sequence_number) : null,
       primaryAuthorId: primaryAuthor?.author_id ?? null,
       seo_title: row.seo_title,
       seo_description: row.seo_description,

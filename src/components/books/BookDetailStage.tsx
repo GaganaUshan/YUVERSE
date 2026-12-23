@@ -260,7 +260,7 @@ export function BookDetailStage({
               </p>
 
               <h1 className={styles.bookTitle}>{book.title}</h1>
-              {book.subtitle && <p className={styles.bookSubtitle}>({book.subtitle})</p>}
+              {book.subtitle && <p className={styles.bookSubtitle}>{book.subtitle}</p>}
 
               <div className={styles.ratingRow}>
                 <span className={styles.stars} aria-label={`Rated ${avgRating} out of 5`}>
@@ -293,6 +293,11 @@ export function BookDetailStage({
                 {book.universe && (
                   <Link href={`/universes/${book.universe.slug}`} className={styles.goldInlineLink}>
                     Universe: {book.universe.name}
+                  </Link>
+                )}
+                {book.series && (
+                  <Link href={`/series/${book.series.slug}`} className={styles.goldInlineLink}>
+                    Series: {book.series.name} (Book {book.series.sequence_number})
                   </Link>
                 )}
               </div>

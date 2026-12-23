@@ -78,6 +78,8 @@ export interface PublicSeries {
   cover_url: string | null;
   is_featured: boolean;
   universe: { id: string; name: string; slug: string } | null;
+  bookCount?: number;
+  previewCoverUrl?: string | null;
 }
 
 export interface PublicGenre {
@@ -623,17 +625,29 @@ export async function getPublicUniverses(): Promise<PublicUniverse[]> {
 
 export async function getPublicUniverseBySlug(slug: string): Promise<{
   universe: PublicUniverse | null;
+  series: PublicSeries[];
   books: PublicBook[];
   characters: PublicCharacter[];
 }> {
-  const universes = await getPublicUniverses();
+  const [universes, allSeries] = await Promise.all([
+    getPublicUniverses(),
+    getPublicSeriesList(),
+  ]);
   const universe = universes.find((u) => u.slug === slug) ?? null;
-  if (!universe) return { universe: null, books: [], characters: [] };
+  if (!universe) return { universe: null, series: [], books: [], characters: [] };
 
-  const { books } = await getPublicCatalogue({ universe: universe.slug, pageSize: 24 });
+  const universeSeries = allSeries.filter((s) => s.universe?.id === universe.id);
+  const universeSeriesIds = new Set(universeSeries.map((s) => s.id));
+
+  const { books: allBooks } = await getPublicCatalogue({ pageSize: 100 });
+  const books = allBooks.filter(
+    (b) =>
+      b.universe?.id === universe.id ||
+      (b.series && universeSeriesIds.has(b.series.id)),
+  );
 
   if (!getSupabasePublicEnv().isConfigured) {
-    return { universe, books, characters: DEV_PUBLIC_CHARACTERS };
+    return { universe, series: universeSeries, books, characters: DEV_PUBLIC_CHARACTERS };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -646,16 +660,29 @@ export async function getPublicUniverseBySlug(slug: string): Promise<{
     .is("deleted_at", null)
     .order("display_order", { ascending: true });
 
-  return { universe, books, characters: (data ?? []) as PublicCharacter[] };
+  return {
+    universe,
+    series: universeSeries,
+    books,
+    characters: (data ?? []) as PublicCharacter[],
+  };
 }
 
 export async function getPublicSeriesList(): Promise<PublicSeries[]> {
-  if (!getSupabasePublicEnv().isConfigured) return [DEV_PUBLIC_SERIES];
+  if (!getSupabasePublicEnv().isConfigured) {
+    return [{ ...DEV_PUBLIC_SERIES, bookCount: 1, previewCoverUrl: null }];
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("series")
-    .select("id, name, slug, description, cover_url, is_featured, universes(id, name, slug)")
+    .select(
+      `
+      id, name, slug, description, cover_url, is_featured,
+      universes(id, name, slug),
+      series_books(sequence_number, books(id, status, deleted_at, cover_image_url))
+    `,
+    )
     .is("deleted_at", null)
     .order("is_featured", { ascending: false })
     .order("name", { ascending: true });
@@ -668,17 +695,34 @@ export async function getPublicSeriesList(): Promise<PublicSeries[]> {
     cover_url: string | null;
     is_featured: boolean;
     universes: { id: string; name: string; slug: string } | null;
+    series_books: Array<{
+      sequence_number: number;
+      books: { id: string; status: string; deleted_at: string | null; cover_image_url: string | null } | null;
+    }> | null;
   };
 
-  return ((data ?? []) as unknown as RawSeries[]).map((s) => ({
-    id: s.id,
-    name: s.name,
-    slug: s.slug,
-    description: s.description,
-    cover_url: s.cover_url,
-    is_featured: s.is_featured,
-    universe: s.universes,
-  }));
+  return ((data ?? []) as unknown as RawSeries[]).map((s) => {
+    const publishedEntries = (s.series_books ?? [])
+      .filter((sb) => sb.books && sb.books.status === "published" && !sb.books.deleted_at)
+      .sort((a, b) => Number(a.sequence_number) - Number(b.sequence_number));
+
+    const firstCover =
+      s.cover_url ??
+      publishedEntries.find((sb) => sb.books?.cover_image_url)?.books?.cover_image_url ??
+      null;
+
+    return {
+      id: s.id,
+      name: s.name,
+      slug: s.slug,
+      description: s.description,
+      cover_url: s.cover_url,
+      is_featured: s.is_featured,
+      universe: s.universes,
+      bookCount: publishedEntries.length,
+      previewCoverUrl: firstCover,
+    };
+  });
 }
 
 export async function getPublicSeriesBySlug(slug: string): Promise<{

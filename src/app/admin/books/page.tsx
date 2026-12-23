@@ -5,6 +5,7 @@ import {
   listAdminAuthors,
   listAdminBookFiles,
   listAdminBooks,
+  listAdminSeries,
   listAdminUniverses,
 } from "@/services/cms/queries";
 import { BookAdminClient } from "./BookAdminClient";
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminBooksPage() {
-  const [books, authors, universes, bookFiles, accessCodes] = await Promise.all([
+  const [books, authors, universes, seriesList, bookFiles, accessCodes] = await Promise.all([
     listAdminBooks(),
     listAdminAuthors(),
     listAdminUniverses(),
+    listAdminSeries(),
     listAdminBookFiles(),
     listAdminAccessCodes(),
   ]);
@@ -33,6 +35,7 @@ export default async function AdminBooksPage() {
         books={books}
         authors={authors.map((a) => ({ id: a.id, label: a.pen_name }))}
         universes={universes.map((u) => ({ id: u.id, label: u.name }))}
+        seriesList={seriesList.map((s) => ({ id: s.id, label: s.name }))}
         bookFiles={bookFiles}
         accessCodes={accessCodes}
       />
