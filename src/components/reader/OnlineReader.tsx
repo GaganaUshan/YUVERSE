@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { DownloadFileButton } from "./DownloadFileButton";
-import { PdfCanvasReader } from "./PdfCanvasReader";
+import { PdfCanvasReader, type PdfTocItem } from "./PdfCanvasReader";
 import { RedeemCodeBox } from "./RedeemCodeBox";
 import { createBookmarkAction } from "@/services/reader/actions";
 import { formatCurrency } from "@/lib/utils/format";
@@ -41,6 +41,9 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [isSavingBm, startBmTransition] = useTransition();
   const [pdfProgressPct, setPdfProgressPct] = useState<number>(0);
+  const [currentPdfPage, setCurrentPdfPage] = useState<number>(Math.max(1, session.initialChapterNumber));
+  const [pdfToc, setPdfToc] = useState<PdfTocItem[]>([]);
+  const [pdfJumpTarget, setPdfJumpTarget] = useState<{ page: number; nonce: number } | null>(null);
 
   const currentChapter = session.chapters[chapterIndex];
   const isPdfMode = Boolean(session.pdfUrl && (!currentChapter || session.chapters.length === 0));
@@ -52,8 +55,13 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
       : 0;
   const isLastPreviewChapter = !session.hasEntitlement && chapterIndex === totalAvailable - 1;
 
+  const handleTocLoaded = useCallback((items: PdfTocItem[]) => {
+    setPdfToc(items);
+  }, []);
+
   const handlePdfPageChange = useCallback(
     (page: number, totalPages: number) => {
+      setCurrentPdfPage(page);
       const pct = totalPages > 0 ? Math.round((page / totalPages) * 100) : 0;
       setPdfProgressPct(pct);
       if (!session.isAuthenticated) return;
@@ -70,6 +78,17 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
     },
     [session.isAuthenticated, session.bookId],
   );
+
+  // Determine active PDF chapter/topic based on currentPdfPage
+  const activePdfTocId = (() => {
+    let activeId: string | null = null;
+    for (const item of pdfToc) {
+      if (item.pageNumber <= currentPdfPage) {
+        activeId = item.id;
+      }
+    }
+    return activeId;
+  })();
 
   // Persist reading progress automatically for authenticated readers
   useEffect(() => {
@@ -91,7 +110,10 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
   }, [session.isAuthenticated, session.bookId, currentChapter, percentComplete]);
 
   function handleSaveBookmark() {
-    if (!currentChapter) return;
+    const bookmarkTargetNumber = isPdfMode
+      ? currentPdfPage
+      : currentChapter?.chapter_number;
+    if (!bookmarkTargetNumber) return;
     if (!session.isAuthenticated) {
       pushToast({
         tone: "info",
@@ -104,7 +126,7 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
     startBmTransition(async () => {
       const fd = new FormData();
       fd.set("bookId", session.bookId);
-      fd.set("chapterNumber", String(currentChapter.chapter_number));
+      fd.set("chapterNumber", String(bookmarkTargetNumber));
       fd.set("note", bookmarkNote);
       const res = await createBookmarkAction(fd);
       pushToast({
@@ -195,10 +217,12 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
       </header>
 
       {/* Bookmark Popover */}
-      {bookmarkOpen && currentChapter && (
+      {bookmarkOpen && (currentChapter || isPdfMode) && (
         <div className={styles.bookmarkBar}>
           <div className={styles.bookmarkInner}>
-            <span>Bookmark {currentChapter.title}:</span>
+            <span>
+              Bookmark {isPdfMode ? `Page ${currentPdfPage}` : currentChapter?.title}:
+            </span>
             <input
               type="text"
               value={bookmarkNote}
@@ -229,25 +253,49 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
               </button>
             </div>
             <div className={styles.drawerList}>
-              {session.chapters.map((ch, idx) => (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={`${styles.chapterItem} ${idx === chapterIndex ? styles.chapterItemActive : ""}`}
-                  onClick={() => {
-                    setChapterIndex(idx);
-                    setTocOpen(false);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                >
-                  <span>{ch.title}</span>
-                  {ch.is_preview && !session.hasEntitlement && <Badge tone="gold">Preview</Badge>}
-                </button>
-              ))}
+              {isPdfMode ? (
+                pdfToc.length > 0 ? (
+                  pdfToc.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      style={{ paddingLeft: `${12 + item.level * 14}px` }}
+                      className={`${styles.chapterItem} ${item.id === activePdfTocId ? styles.chapterItemActive : ""}`}
+                      onClick={() => {
+                        setPdfJumpTarget({ page: item.pageNumber, nonce: Date.now() });
+                        setTocOpen(false);
+                      }}
+                    >
+                      <span style={{ textAlign: "left" }}>{item.title}</span>
+                      <Badge tone="neutral">p. {item.pageNumber}</Badge>
+                    </button>
+                  ))
+                ) : (
+                  <div className={styles.lockedHint}>
+                    <span>Scanning book chapters &amp; topics…</span>
+                  </div>
+                )
+              ) : (
+                session.chapters.map((ch, idx) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    className={`${styles.chapterItem} ${idx === chapterIndex ? styles.chapterItemActive : ""}`}
+                    onClick={() => {
+                      setChapterIndex(idx);
+                      setTocOpen(false);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    <span>{ch.title}</span>
+                    {ch.is_preview && !session.hasEntitlement && <Badge tone="gold">Preview</Badge>}
+                  </button>
+                ))
+              )}
               {!session.hasEntitlement && (
                 <div className={styles.lockedHint}>
                   <Lock size={15} />
-                  <span>Remaining chapters unlock upon verified purchase.</span>
+                  <span>Remaining chapters unlock upon verified purchase or access code.</span>
                 </div>
               )}
             </div>
@@ -298,7 +346,9 @@ export function OnlineReader({ session }: { session: ReaderBookSession }) {
               pdfUrl={session.pdfUrl}
               title={session.title}
               initialPage={session.initialChapterNumber}
+              jumpTarget={pdfJumpTarget}
               onPageChange={handlePdfPageChange}
+              onTocLoaded={handleTocLoaded}
             />
           </section>
         ) : currentChapter ? (
