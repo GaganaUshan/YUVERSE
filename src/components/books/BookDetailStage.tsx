@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Eye, FileText, Sparkles, Star } from "
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { ShareButton } from "@/components/ui/ShareButton";
 import { BookCard } from "@/components/books/BookCard";
 import { PurchaseBookPanel } from "@/components/books/PurchaseBookPanel";
 import { WriteReviewForm } from "@/components/books/WriteReviewForm";
@@ -321,6 +322,11 @@ export function BookDetailStage({
                 <Button href={`/read/${book.slug}`} variant="outline">
                   <BookOpen size={15} /> Read Preview
                 </Button>
+                <ShareButton
+                  title={book.title}
+                  text={`Read "${book.title}"${book.subtitle ? ` — ${book.subtitle}` : ""} on Yuverse`}
+                  path={`/books/${book.slug}`}
+                />
               </div>
 
               <RedeemCodeBox

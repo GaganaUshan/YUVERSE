@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { ShareButton } from "@/components/ui/ShareButton";
 import { BookCard } from "@/components/books/BookCard";
 import { EmptyState } from "@/components/ui/Feedback";
 import { getPublicSeriesBySlug } from "@/services/public/queries";
@@ -58,6 +59,11 @@ export default async function SeriesDetailPage({
           </h1>
           {series.description && <p className={styles.sectionSubtitle}>{series.description}</p>}
         </div>
+        <ShareButton
+          title={series.name}
+          text={`Explore the ${series.name} book series on Yuverse`}
+          path={`/series/${series.slug}`}
+        />
       </div>
 
       {books.length > 0 ? (

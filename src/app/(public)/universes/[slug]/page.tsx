@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ShareButton } from "@/components/ui/ShareButton";
 import { BookCard } from "@/components/books/BookCard";
 import { SeriesCard } from "@/components/books/SeriesCard";
 import { EmptyState } from "@/components/ui/Feedback";
@@ -55,14 +56,21 @@ export default async function UniverseDetailPage({
             />
           </div>
         )}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
-          <Badge tone="gold">Fictional Universe</Badge>
-          <Badge tone="neutral">
-            {series.length} {series.length === 1 ? "Series" : "Series"}
-          </Badge>
-          <Badge tone="neutral">
-            {books.length} {books.length === 1 ? "Book" : "Books"}
-          </Badge>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+            <Badge tone="gold">Fictional Universe</Badge>
+            <Badge tone="neutral">
+              {series.length} {series.length === 1 ? "Series" : "Series"}
+            </Badge>
+            <Badge tone="neutral">
+              {books.length} {books.length === 1 ? "Book" : "Books"}
+            </Badge>
+          </div>
+          <ShareButton
+            title={universe.name}
+            text={`Explore the ${universe.name} universe on Yuverse`}
+            path={`/universes/${universe.slug}`}
+          />
         </div>
         <h1 style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.5rem)", marginTop: "0.75rem", color: "var(--accent-gold-light)" }}>
           {universe.name}

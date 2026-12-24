@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { ShareButton } from "@/components/ui/ShareButton";
 import { BookCard } from "@/components/books/BookCard";
 import { getPublicAuthorBySlug } from "@/services/public/queries";
 import styles from "../../public.module.css";
@@ -51,6 +52,13 @@ export default async function AuthorProfilePage({
             <h1 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", color: "var(--accent-gold-light)" }}>
               {author.pen_name}
             </h1>
+          </div>
+          <div style={{ marginLeft: "auto" }}>
+            <ShareButton
+              title={author.pen_name}
+              text={`Explore books by ${author.pen_name} on Yuverse`}
+              path={`/authors/${author.slug}`}
+            />
           </div>
         </div>
         <p className={styles.bodyCopy} style={{ marginTop: "1.5rem", maxWidth: "780px" }}>
