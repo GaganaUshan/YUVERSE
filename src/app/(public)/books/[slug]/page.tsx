@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookDetailStage } from "@/components/books/BookDetailStage";
 import { getPublicBookBySlug } from "@/services/public/queries";
+import { isBookInWishlist } from "@/services/reader/queries";
 import { getCurrentUserContext } from "@/lib/permissions/rbac";
 
 export async function generateMetadata({
@@ -31,6 +32,8 @@ export default async function BookDetailPage({
 
   if (!book) notFound();
 
+  const initialWishlisted = await isBookInWishlist(user?.id, book.id);
+
   return (
     <BookDetailStage
       book={book}
@@ -38,6 +41,7 @@ export default async function BookDetailPage({
       characters={characters}
       moreByAuthor={moreByAuthor}
       isAuthenticated={Boolean(user)}
+      initialWishlisted={initialWishlisted}
     />
   );
 }

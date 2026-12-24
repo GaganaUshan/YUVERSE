@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { BookCard } from "@/components/books/BookCard";
 import { PurchaseBookPanel } from "@/components/books/PurchaseBookPanel";
+import { WishlistButton } from "@/components/books/WishlistButton";
 import { WriteReviewForm } from "@/components/books/WriteReviewForm";
 import { RedeemCodeBox } from "@/components/reader/RedeemCodeBox";
 import type { PublicBook, PublicCharacter, PublicReview } from "@/services/public/queries";
@@ -59,12 +60,14 @@ export function BookDetailStage({
   characters,
   moreByAuthor,
   isAuthenticated = false,
+  initialWishlisted = false,
 }: {
   book: PublicBook;
   reviews: PublicReview[];
   characters: PublicCharacter[];
   moreByAuthor: PublicBook[];
   isAuthenticated?: boolean;
+  initialWishlisted?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<TabKey>("info");
   const [palette, setPalette] = useState<BookPalette>(() => getInitialPalette(book.slug));
@@ -322,6 +325,12 @@ export function BookDetailStage({
                 <Button href={`/read/${book.slug}`} variant="outline">
                   <BookOpen size={15} /> Read Preview
                 </Button>
+                <WishlistButton
+                  bookId={book.id}
+                  bookSlug={book.slug}
+                  initialSaved={initialWishlisted}
+                  isAuthenticated={isAuthenticated}
+                />
                 <ShareButton
                   title={book.title}
                   text={`Read "${book.title}"${book.subtitle ? ` — ${book.subtitle}` : ""} on Yuverse`}

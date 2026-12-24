@@ -74,6 +74,64 @@ export async function deleteBookmarkAction(formData: FormData): Promise<ActionRe
   return { success: true, message: "Bookmark removed." };
 }
 
+export async function toggleWishlistAction(
+  bookId: string,
+): Promise<ActionResult<{ saved: boolean }>> {
+  if (!getSupabasePublicEnv().isConfigured) {
+    return { success: false, message: "Connect Supabase to save your wishlist." };
+  }
+  const user = await getCurrentUserContext();
+  if (!user) {
+    return { success: false, message: "Please sign in to save books to your wishlist." };
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(bookId)) {
+    return { success: false, message: "Invalid book ID." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: existing } = await supabase
+    .from("bookmarks")
+    .select("id")
+    .eq("reader_id", user.id)
+    .eq("book_id", bookId)
+    .eq("position_marker", "wishlist")
+    .maybeSingle();
+
+  if (existing) {
+    const { error } = await supabase
+      .from("bookmarks")
+      .delete()
+      .eq("id", existing.id)
+      .eq("reader_id", user.id);
+    if (error) return { success: false, message: error.message };
+
+    revalidatePath("/reader/wishlist");
+    revalidatePath("/reader/library");
+    return {
+      success: true,
+      message: "Removed from your Saved Wishlist.",
+      data: { saved: false },
+    };
+  }
+
+  const { error } = await supabase.from("bookmarks").insert({
+    reader_id: user.id,
+    book_id: bookId,
+    chapter_number: 1,
+    position_marker: "wishlist",
+    note: "Saved to Wishlist",
+  });
+  if (error) return { success: false, message: error.message };
+
+  revalidatePath("/reader/wishlist");
+  revalidatePath("/reader/library");
+  return {
+    success: true,
+    message: "Saved to your Wishlist in the Reader Portal.",
+    data: { saved: true },
+  };
+}
+
 export async function updateReaderProfileAction(
   _prev: ActionResult | null,
   formData: FormData,

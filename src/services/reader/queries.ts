@@ -161,6 +161,7 @@ export async function getReaderBookSession(slug: string): Promise<ReaderBookSess
         .select("id, chapter_number, note, created_at")
         .eq("reader_id", user.id)
         .eq("book_id", book.id)
+        .or("position_marker.is.null,position_marker.neq.wishlist")
         .order("chapter_number", { ascending: true }),
     ]);
 
@@ -320,6 +321,7 @@ export async function getReaderPortalOverview(userId: string) {
       .from("bookmarks")
       .select("id, chapter_number, note, created_at, books(id, title, slug)")
       .eq("reader_id", userId)
+      .or("position_marker.is.null,position_marker.neq.wishlist")
       .order("created_at", { ascending: false }),
     supabase
       .from("orders")
@@ -334,4 +336,65 @@ export async function getReaderPortalOverview(userId: string) {
     bookmarks: bmRes.data ?? [],
     orders: ordRes.data ?? [],
   };
+}
+
+export async function isBookInWishlist(userId: string | null | undefined, bookId: string): Promise<boolean> {
+  if (!userId || !getSupabasePublicEnv().isConfigured) return false;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("bookmarks")
+    .select("id")
+    .eq("reader_id", userId)
+    .eq("book_id", bookId)
+    .eq("position_marker", "wishlist")
+    .maybeSingle();
+  return Boolean(data);
+}
+
+export interface WishlistBookItem {
+  id: string;
+  bookId: string;
+  title: string;
+  subtitle: string | null;
+  slug: string;
+  cover_image_url: string | null;
+  edition: string;
+  savedAt: string;
+}
+
+export async function getReaderWishlist(userId: string): Promise<WishlistBookItem[]> {
+  if (!userId || !getSupabasePublicEnv().isConfigured) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("bookmarks")
+    .select("id, created_at, books(id, title, subtitle, slug, cover_image_url, edition)")
+    .eq("reader_id", userId)
+    .eq("position_marker", "wishlist")
+    .order("created_at", { ascending: false });
+
+  type RawWishlist = {
+    id: string;
+    created_at: string;
+    books: {
+      id: string;
+      title: string;
+      subtitle: string | null;
+      slug: string;
+      cover_image_url: string | null;
+      edition: string;
+    } | null;
+  };
+
+  return ((data ?? []) as unknown as RawWishlist[])
+    .filter((row): row is RawWishlist & { books: NonNullable<RawWishlist["books"]> } => Boolean(row.books))
+    .map((row) => ({
+      id: row.id,
+      bookId: row.books.id,
+      title: row.books.title,
+      subtitle: row.books.subtitle,
+      slug: row.books.slug,
+      cover_image_url: row.books.cover_image_url,
+      edition: row.books.edition,
+      savedAt: row.created_at,
+    }));
 }
