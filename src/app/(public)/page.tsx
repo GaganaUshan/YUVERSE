@@ -8,6 +8,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { BookCard } from "@/components/books/BookCard";
+import { SeriesCard } from "@/components/books/SeriesCard";
 import { NewsletterForm } from "@/components/public/NewsletterForm";
 import { getHomepageData, type PublicHomepageSection } from "@/services/public/queries";
 import styles from "./public.module.css";
@@ -25,10 +26,17 @@ const DEFAULT_GENRE_ROW_2 = [
 ];
 
 export default async function HomePage() {
-  const { sections, featuredBooks, latestBooks, featuredAuthors, genres, featuredUniverses } =
-    await getHomepageData();
+  const {
+    sections,
+    featuredBooks,
+    latestBooks,
+    featuredAuthors,
+    genres,
+    featuredUniverses,
+    featuredSeries,
+  } = await getHomepageData();
 
-  const spotlightBook = featuredBooks[0] ?? latestBooks[0] ?? null;
+  const spotlightBook = featuredBooks[0] ?? null;
 
   const row1Genres =
     genres.length >= 2 ? genres.slice(0, Math.ceil(genres.length / 2)) : DEFAULT_GENRE_ROW_1;
@@ -280,44 +288,67 @@ export default async function HomePage() {
         );
 
       case "featured_universes":
-        if (featuredUniverses.length === 0) return null;
+        if (featuredUniverses.length === 0 && featuredSeries.length === 0) return null;
         return (
           <section key={section.section_key} className={styles.sectionAlt}>
             <div className="container">
-              <div className={styles.sectionHead}>
-                <div>
-                  <p className={styles.eyebrow}>✦ Worlds &amp; Realms</p>
-                  <h2 className={styles.sectionTitle}>
-                    {section.title ?? "Fictional Universes"}
-                  </h2>
-                </div>
-                <Button href="/universes" variant="orbital" size="sm">
-                  All Universes <ArrowRight size={14} />
-                </Button>
-              </div>
-              <div className={styles.cardGrid3}>
-                {featuredUniverses.map((u) => (
-                  <Card key={u.id} variant="translucent" padding="lg">
-                    <Badge tone="gold">Universe</Badge>
-                    <h3 style={{ fontSize: "1.75rem", marginTop: "0.75rem", color: "var(--accent-gold-light)" }}>
-                      {u.name}
-                    </h3>
-                    {u.tagline && (
-                      <p style={{ marginTop: "0.5rem", fontSize: "0.85rem", color: "var(--text-primary)" }}>
-                        {u.tagline}
-                      </p>
-                    )}
-                    <p className={styles.bodyCopy} style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
-                      {u.description}
-                    </p>
-                    <div style={{ marginTop: "1.25rem" }}>
-                      <Button href={`/universes/${u.slug}`} variant="outline" size="sm">
-                        Explore Universe <ArrowRight size={14} />
-                      </Button>
+              {featuredUniverses.length > 0 && (
+                <>
+                  <div className={styles.sectionHead}>
+                    <div>
+                      <p className={styles.eyebrow}>✦ Worlds &amp; Realms</p>
+                      <h2 className={styles.sectionTitle}>
+                        {section.title ?? "Fictional Universes"}
+                      </h2>
                     </div>
-                  </Card>
-                ))}
-              </div>
+                    <Button href="/universes" variant="orbital" size="sm">
+                      All Universes <ArrowRight size={14} />
+                    </Button>
+                  </div>
+                  <div className={styles.cardGrid3}>
+                    {featuredUniverses.map((u) => (
+                      <Card key={u.id} variant="translucent" padding="lg">
+                        <Badge tone="gold">Universe</Badge>
+                        <h3 style={{ fontSize: "1.75rem", marginTop: "0.75rem", color: "var(--accent-gold-light)" }}>
+                          {u.name}
+                        </h3>
+                        {u.tagline && (
+                          <p style={{ marginTop: "0.5rem", fontSize: "0.85rem", color: "var(--text-primary)" }}>
+                            {u.tagline}
+                          </p>
+                        )}
+                        <p className={styles.bodyCopy} style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
+                          {u.description}
+                        </p>
+                        <div style={{ marginTop: "1.25rem" }}>
+                          <Button href={`/universes/${u.slug}`} variant="outline" size="sm">
+                            Explore Universe <ArrowRight size={14} />
+                          </Button>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {featuredSeries.length > 0 && (
+                <div style={{ marginTop: featuredUniverses.length > 0 ? "3.5rem" : 0 }}>
+                  <div className={styles.sectionHead}>
+                    <div>
+                      <p className={styles.eyebrow}>✦ Multi-Volume Chronicles</p>
+                      <h2 className={styles.sectionTitle}>Featured Book Series</h2>
+                    </div>
+                    <Button href="/series" variant="orbital" size="sm">
+                      All Series <ArrowRight size={14} />
+                    </Button>
+                  </div>
+                  <div className={styles.cardGrid3}>
+                    {featuredSeries.map((s) => (
+                      <SeriesCard key={s.id} series={s} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         );

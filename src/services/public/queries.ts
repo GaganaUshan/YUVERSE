@@ -804,11 +804,12 @@ export async function getPublicCharacterBySlug(slug: string): Promise<PublicChar
 }
 
 export async function getHomepageData() {
-  const [catalogue, authors, genres, universes] = await Promise.all([
-    getPublicCatalogue({ pageSize: 8 }),
+  const [catalogue, authors, genres, universes, seriesList] = await Promise.all([
+    getPublicCatalogue({ pageSize: 24 }),
     getPublicAuthors(),
     getPublicGenres(),
     getPublicUniverses(),
+    getPublicSeriesList(),
   ]);
 
   let sections: PublicHomepageSection[] = DEV_HOMEPAGE_SECTIONS;
@@ -831,5 +832,6 @@ export async function getHomepageData() {
     featuredAuthors: authors.filter((a) => a.is_featured),
     genres,
     featuredUniverses: universes.filter((u) => u.is_featured),
+    featuredSeries: seriesList.filter((s) => s.is_featured),
   };
 }

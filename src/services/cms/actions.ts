@@ -1094,6 +1094,51 @@ export async function updateHomepageSectionAction(formData: FormData): Promise<A
   return { success: true, message: "Homepage section updated." };
 }
 
+export async function toggleFeaturedEntityAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("cms:homepage");
+
+  const entityType = String(formData.get("entityType") ?? "");
+  const entityId = String(formData.get("entityId") ?? "");
+  const isFeatured = formData.get("isFeatured") === "true";
+
+  const allowedTables = ["books", "universes", "series", "authors"] as const;
+  type AllowedTable = (typeof allowedTables)[number];
+  if (!allowedTables.includes(entityType as AllowedTable) || !entityId) {
+    return { success: false, message: "Invalid featured curation request." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from(entityType as AllowedTable)
+    .update({ is_featured: isFeatured })
+    .eq("id", entityId);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: `${entityType}.featured.${isFeatured ? "enabled" : "disabled"}`,
+    entityType,
+    entityId,
+    afterState: { is_featured: isFeatured },
+  });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/");
+  revalidatePath("/catalogue");
+  revalidatePath("/universes");
+  revalidatePath("/series");
+  revalidatePath("/authors");
+  return {
+    success: true,
+    message: isFeatured
+      ? "Added to homepage featured section."
+      : "Removed from homepage featured section.",
+  };
+}
+
 export async function updateSiteSettingAction(formData: FormData): Promise<ActionResult> {
   if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
   const actor = await assertServerPermission("settings:manage");
