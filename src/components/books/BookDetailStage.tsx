@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { BookCard } from "@/components/books/BookCard";
 import { PurchaseBookPanel } from "@/components/books/PurchaseBookPanel";
+import { WriteReviewForm } from "@/components/books/WriteReviewForm";
 import { RedeemCodeBox } from "@/components/reader/RedeemCodeBox";
 import type { PublicBook, PublicCharacter, PublicReview } from "@/services/public/queries";
 import styles from "./BookDetailStage.module.css";
@@ -56,11 +57,13 @@ export function BookDetailStage({
   reviews,
   characters,
   moreByAuthor,
+  isAuthenticated = false,
 }: {
   book: PublicBook;
   reviews: PublicReview[];
   characters: PublicCharacter[];
   moreByAuthor: PublicBook[];
+  isAuthenticated?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<TabKey>("info");
   const [palette, setPalette] = useState<BookPalette>(() => getInitialPalette(book.slug));
@@ -332,9 +335,14 @@ export function BookDetailStage({
           {activeTab === "reviews" && (
             <div className={styles.tabContent}>
               <h2 className={styles.tabHeading}>Reader Reflections</h2>
+              <WriteReviewForm
+                bookId={book.id}
+                bookSlug={book.slug}
+                isAuthenticated={isAuthenticated}
+              />
               {reviews.length === 0 ? (
                 <p className={styles.emptyNote}>
-                  No approved reader reviews yet. Be the first reader to share your thoughts.
+                  No approved reader reviews yet. Be the first reader to share your thoughts above.
                 </p>
               ) : (
                 <div className={styles.reviewStack}>

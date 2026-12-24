@@ -38,10 +38,9 @@ export default async function HomePage() {
 
   const spotlightBook = featuredBooks[0] ?? null;
 
-  const row1Genres =
-    genres.length >= 2 ? genres.slice(0, Math.ceil(genres.length / 2)) : DEFAULT_GENRE_ROW_1;
-  const row2Genres =
-    genres.length >= 2 ? genres.slice(Math.ceil(genres.length / 2)) : DEFAULT_GENRE_ROW_2;
+  const displayGenres = genres.length >= 2 ? genres.slice(0, 8) : [...DEFAULT_GENRE_ROW_1, ...DEFAULT_GENRE_ROW_2];
+  const row1Genres = displayGenres.slice(0, Math.ceil(displayGenres.length / 2));
+  const row2Genres = displayGenres.slice(Math.ceil(displayGenres.length / 2));
 
   const orderedSections = [...sections]
     .filter((s) => s.is_enabled)

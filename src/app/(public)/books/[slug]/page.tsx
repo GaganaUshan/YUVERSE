@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookDetailStage } from "@/components/books/BookDetailStage";
 import { getPublicBookBySlug } from "@/services/public/queries";
+import { getCurrentUserContext } from "@/lib/permissions/rbac";
 
 export async function generateMetadata({
   params,
@@ -23,7 +24,10 @@ export default async function BookDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { book, reviews, characters, moreByAuthor } = await getPublicBookBySlug(slug);
+  const [{ book, reviews, characters, moreByAuthor }, user] = await Promise.all([
+    getPublicBookBySlug(slug),
+    getCurrentUserContext(),
+  ]);
 
   if (!book) notFound();
 
@@ -33,6 +37,7 @@ export default async function BookDetailPage({
       reviews={reviews}
       characters={characters}
       moreByAuthor={moreByAuthor}
+      isAuthenticated={Boolean(user)}
     />
   );
 }
