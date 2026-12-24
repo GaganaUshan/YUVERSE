@@ -290,12 +290,12 @@ const DEV_PUBLIC_REVIEWS: PublicReview[] = [
 
 const DEV_HOMEPAGE_SECTIONS: PublicHomepageSection[] = [
   { section_key: "hero", title: "A Universe of Stories.", subtitle: "Independent Literary Publishing House", display_order: 1, is_enabled: true },
-  { section_key: "featured_publications", title: "Featured Publications", subtitle: "Curated editions from the Yuverse catalogue", display_order: 2, is_enabled: true },
-  { section_key: "latest_releases", title: "Latest Releases", subtitle: "Newly published worlds and chapters", display_order: 3, is_enabled: true },
-  { section_key: "featured_authors", title: "Featured Authors", subtitle: "The voices shaping our literary universes", display_order: 4, is_enabled: true },
-  { section_key: "genres_strip", title: "Explore Literary Genres", subtitle: "Fantasy, Zodiac Mythology, Sci-Fi & Epic Fiction", display_order: 5, is_enabled: true },
+  { section_key: "about_house", title: "Who We Are", subtitle: "Independent digital publishing crafted for Sri Lanka and readers worldwide.", display_order: 2, is_enabled: true },
+  { section_key: "genres_strip", title: "Explore Literary Genres", subtitle: "Fantasy, Zodiac Mythology, Sci-Fi & Epic Fiction", display_order: 3, is_enabled: true },
+  { section_key: "featured_publications", title: "Featured Publications", subtitle: "Curated editions from the Yuverse catalogue", display_order: 4, is_enabled: true },
+  { section_key: "latest_releases", title: "Latest Releases", subtitle: "Newly published worlds and chapters", display_order: 5, is_enabled: true },
   { section_key: "featured_universes", title: "Fictional Universes", subtitle: "Step inside interconnected realms and chronicles", display_order: 6, is_enabled: true },
-  { section_key: "about_house", title: "Who We Are", subtitle: "Independent digital publishing crafted for Sri Lanka and readers worldwide.", display_order: 7, is_enabled: true },
+  { section_key: "featured_authors", title: "Featured Authors", subtitle: "The voices shaping our literary universes", display_order: 7, is_enabled: true },
   { section_key: "author_invitation", title: "Publish With Yuverse", subtitle: "Submit your manuscript to our editorial board", display_order: 8, is_enabled: true },
   { section_key: "newsletter", title: "Join the Literary Circle", subtitle: "Receive new release dispatches, previews, and author notes", display_order: 9, is_enabled: true },
 ];
