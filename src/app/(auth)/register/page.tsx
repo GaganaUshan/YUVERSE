@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { RegisterForm } from "./RegisterForm";
 import styles from "../auth.module.css";
 
@@ -18,6 +19,8 @@ export default function RegisterPage() {
           Purchase editions in LKR or USD, sync reading progress, and collect bookmarks.
         </p>
       </div>
+
+      <GoogleSignInButton label="Sign Up with Google" />
 
       <RegisterForm />
 

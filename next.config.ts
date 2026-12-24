@@ -9,7 +9,7 @@ const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.payhere.lk https://sandbox.payhere.lk",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data: blob: https://res.cloudinary.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' ${supabaseOrigin} https://*.supabase.co wss://*.supabase.co https://api.cloudinary.com https://www.payhere.lk https://sandbox.payhere.lk`,
   "worker-src 'self' blob:",
@@ -55,6 +55,10 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "res.cloudinary.com",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
       },
     ],
   },

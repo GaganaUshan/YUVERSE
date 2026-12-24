@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { LoginForm } from "./LoginForm";
 import styles from "../auth.module.css";
 
@@ -28,6 +29,8 @@ export default async function LoginPage({
           Access your personal library, bookmarks, and author studio.
         </p>
       </div>
+
+      <GoogleSignInButton redirectTo={params.redirect} label="Continue with Google" />
 
       <LoginForm redirectTo={params.redirect} notice={notice} />
 
