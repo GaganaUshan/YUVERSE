@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { MobileNavDrawer } from "@/components/layout/MobileNavDrawer";
 import { getCurrentUserContext, hasRole, isAdmin } from "@/lib/permissions/rbac";
 import { signOutAction } from "@/services/auth/actions";
 import styles from "./PublicHeader.module.css";
@@ -60,23 +61,37 @@ export async function PublicHeader() {
                 <Link href="/reader/dashboard" className={styles.libraryLink}>
                   My Library
                 </Link>
-                <form action={signOutAction}>
+                <form action={signOutAction} className={styles.desktopSignOut}>
                   <button type="submit" className={styles.signOutBtn}>
                     Sign Out
                   </button>
                 </form>
                 <ThemeToggle />
+                <MobileNavDrawer
+                  navItems={PUBLIC_NAV}
+                  isAuthenticated={true}
+                  isAuthor={userIsAuthor}
+                  isAdmin={userIsAdmin}
+                />
               </div>
             </>
           ) : (
             <div className={styles.readerGroup}>
-              <Button href="/login" variant="ghost" size="sm">
-                Sign In
-              </Button>
-              <Button href="/register" variant="primary" size="sm">
-                Join Yuverse
-              </Button>
+              <span className={styles.desktopAuthBtns}>
+                <Button href="/login" variant="ghost" size="sm">
+                  Sign In
+                </Button>
+                <Button href="/register" variant="primary" size="sm">
+                  Join Yuverse
+                </Button>
+              </span>
               <ThemeToggle />
+              <MobileNavDrawer
+                navItems={PUBLIC_NAV}
+                isAuthenticated={false}
+                isAuthor={false}
+                isAdmin={false}
+              />
             </div>
           )}
         </div>

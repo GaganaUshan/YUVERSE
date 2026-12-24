@@ -169,6 +169,12 @@
   background: rgba(26, 27, 32, 0.05);
 }
 
+.desktopAuthBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 @media (max-width: 1120px) {
   .inner {
     grid-template-columns: auto 1fr;
@@ -186,7 +192,9 @@
   }
 
   .workspaceGroup,
-  .divider {
+  .divider,
+  .desktopSignOut,
+  .desktopAuthBtns {
     display: none;
   }
 }
