@@ -135,6 +135,26 @@ export async function upsertBookAction(
     });
   }
 
+  // Sync book <-> genres tags cleanly
+  const selectedGenreIds = Array.from(
+    new Set(
+      formData
+        .getAll("genreIds")
+        .map((v) => String(v).trim())
+        .filter((v) => /^[0-9a-f-]{36}$/i.test(v)),
+    ),
+  );
+  const adminClient = createSupabaseAdminClient();
+  await adminClient.from("book_genres").delete().eq("book_id", bookId);
+  if (selectedGenreIds.length > 0) {
+    await adminClient.from("book_genres").insert(
+      selectedGenreIds.map((genreId) => ({
+        book_id: bookId,
+        genre_id: genreId,
+      })),
+    );
+  }
+
   // Upsert LKR & USD active prices
   for (const [currency, amount] of [
     ["LKR", parsed.data.priceLkr],
@@ -959,6 +979,54 @@ export async function quickCreateSeriesAction(input: {
     success: true,
     message: `Book series "${data.name}" created and selected.`,
     data: { id: data.id, label: data.name },
+  };
+}
+
+export async function quickCreateGenreAction(nameInput: string): Promise<
+  ActionResult<{ id: string; name: string; slug: string }>
+> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("books:write");
+
+  const name = nameInput.trim();
+  const slug = slugify(name);
+  if (name.length < 2 || name.length > 60 || !slug) {
+    return { success: false, message: "Enter a genre name (2–60 characters)." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin
+    .from("genres")
+    .insert({ name, slug, display_order: 50 })
+    .select("id, name, slug")
+    .single();
+
+  if (error || !data) {
+    return {
+      success: false,
+      message:
+        error?.code === "23505"
+          ? `Genre "${name}" already exists.`
+          : (error?.message ?? "Failed to create genre."),
+    };
+  }
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "genre.created",
+    entityType: "genres",
+    entityId: data.id,
+    afterState: { name: data.name, slug: data.slug },
+  });
+
+  revalidatePath("/admin/books");
+  revalidatePath("/catalogue");
+  revalidatePath("/");
+  return {
+    success: true,
+    message: `Genre "${data.name}" created and tagged.`,
+    data: data as { id: string; name: string; slug: string },
   };
 }
 

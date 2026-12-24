@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import { FileText, Pencil, Trash2 } from "lucide-react";
+import { FileText, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import {
   deleteBookAction,
+  quickCreateGenreAction,
   reviewBookStatusAction,
   upsertBookAction,
 } from "@/services/cms/actions";
@@ -44,6 +45,7 @@ interface BookFormState {
   universeId: string;
   seriesId: string;
   seriesSequence: string;
+  genreIds: string[];
   coverImageUrl: string;
   priceLkr: string;
   priceUsd: string;
@@ -65,6 +67,7 @@ const EMPTY_BOOK_FORM: BookFormState = {
   universeId: "",
   seriesId: "",
   seriesSequence: "1",
+  genreIds: [],
   coverImageUrl: "",
   priceLkr: "2450.00",
   priceUsd: "8.99",
@@ -82,6 +85,7 @@ export function BookAdminClient({
   authors,
   universes,
   seriesList,
+  genres: initialGenres,
   bookFiles,
   accessCodes,
 }: {
@@ -89,6 +93,7 @@ export function BookAdminClient({
   authors: OptionItem[];
   universes: OptionItem[];
   seriesList: OptionItem[];
+  genres: Array<{ id: string; name: string; slug: string }>;
   bookFiles: AdminBookFileRow[];
   accessCodes: AdminAccessCodeRow[];
 }) {
@@ -96,6 +101,8 @@ export function BookAdminClient({
   const formCardRef = useRef<HTMLDivElement | null>(null);
   const filesPanelRef = useRef<HTMLDivElement | null>(null);
   const [form, setForm] = useState<BookFormState>(EMPTY_BOOK_FORM);
+  const [genreList, setGenreList] = useState(initialGenres);
+  const [newGenreName, setNewGenreName] = useState("");
   const [selectedFileBookId, setSelectedFileBookId] = useState<string>(books[0]?.id ?? "");
   const [archiveTarget, setArchiveTarget] = useState<AdminBookRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminBookRow | null>(null);
@@ -129,6 +136,7 @@ export function BookAdminClient({
       universeId: book.universe_id ?? "",
       seriesId: book.series_id ?? "",
       seriesSequence: book.series_sequence !== null ? String(book.series_sequence) : "1",
+      genreIds: book.genreIds ?? [],
       coverImageUrl: book.cover_image_url ?? "",
       priceLkr: book.priceLkr !== null ? String(book.priceLkr) : "2450.00",
       priceUsd: book.priceUsd !== null ? String(book.priceUsd) : "8.99",
@@ -141,6 +149,38 @@ export function BookAdminClient({
       isFeatured: book.is_featured,
     });
     formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function toggleGenre(genreId: string) {
+    setForm((prev) => ({
+      ...prev,
+      genreIds: prev.genreIds.includes(genreId)
+        ? prev.genreIds.filter((id) => id !== genreId)
+        : [...prev.genreIds, genreId],
+    }));
+  }
+
+  function handleAddGenre() {
+    if (!newGenreName.trim()) return;
+    startTransition(async () => {
+      const res = await quickCreateGenreAction(newGenreName);
+      pushToast({
+        tone: res.success ? "success" : "error",
+        title: res.success ? "Genre Added" : "Could Not Add Genre",
+        description: res.message,
+      });
+      if (res.success && res.data) {
+        const created = res.data;
+        setGenreList((prev) => [...prev, created]);
+        setForm((prev) => ({
+          ...prev,
+          genreIds: prev.genreIds.includes(created.id)
+            ? prev.genreIds
+            : [...prev.genreIds, created.id],
+        }));
+        setNewGenreName("");
+      }
+    });
   }
 
   function handleStatusChange(bookId: string, status: string) {
@@ -367,6 +407,84 @@ export function BookAdminClient({
               onSequenceChange={(seq) => setForm((prev) => ({ ...prev, seriesSequence: seq }))}
               idPrefix="admin-book"
             />
+            <div className={styles.fullSpan}>
+              <label
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: "0.78rem",
+                  fontWeight: 500,
+                  color: "var(--text-secondary)",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                <Tag size={13} /> Literary Genres (Powers Catalogue &amp; Homepage Filters)
+              </label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.65rem" }}>
+                {genreList.map((g) => {
+                  const active = form.genreIds.includes(g.id);
+                  return (
+                    <label
+                      key={g.id}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "6px 12px",
+                        borderRadius: 9999,
+                        fontSize: "0.78rem",
+                        cursor: "pointer",
+                        border: active
+                          ? "1px solid var(--accent-gold)"
+                          : "1px solid var(--border-default)",
+                        background: active ? "var(--accent-gold-soft)" : "var(--bg-primary)",
+                        color: active ? "var(--accent-gold-dark)" : "var(--text-secondary)",
+                        fontWeight: active ? 600 : 400,
+                        transition: "all 150ms ease",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        name="genreIds"
+                        value={g.id}
+                        checked={active}
+                        onChange={() => toggleGenre(g.id)}
+                        style={{ accentColor: "var(--accent-gold)" }}
+                      />
+                      <span>{g.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", gap: "0.5rem", maxWidth: 360 }}>
+                <input
+                  type="text"
+                  value={newGenreName}
+                  onChange={(e) => setNewGenreName(e.target.value)}
+                  placeholder="Add custom genre (e.g. Romance)..."
+                  style={{
+                    flex: 1,
+                    height: 36,
+                    paddingInline: 12,
+                    borderRadius: 9999,
+                    border: "1px solid var(--border-default)",
+                    background: "var(--bg-primary)",
+                    color: "var(--text-primary)",
+                    fontSize: "0.8rem",
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isTransitioning || !newGenreName.trim()}
+                  onClick={handleAddGenre}
+                >
+                  <Plus size={13} /> Add Genre
+                </Button>
+              </div>
+            </div>
             <Input
               id="book-edition"
               name="edition"

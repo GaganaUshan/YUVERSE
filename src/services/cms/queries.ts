@@ -117,6 +117,7 @@ export interface AdminBookRow {
   universe_id: string | null;
   series_id: string | null;
   series_sequence: number | null;
+  genreIds: string[];
   primaryAuthorId: string | null;
   seo_title: string | null;
   seo_description: string | null;
@@ -171,6 +172,7 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
       page_count, is_featured, published_at,
       book_authors(author_id, role, authors(pen_name)),
       series_books(series_id, sequence_number),
+      book_genres(genre_id),
       book_prices(currency, amount, is_active)
     `,
     )
@@ -210,6 +212,7 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
       authors: { pen_name: string } | null;
     }> | null;
     series_books: Array<{ series_id: string; sequence_number: number }> | null;
+    book_genres: Array<{ genre_id: string }> | null;
     book_prices: Array<{ currency: CurrencyCode; amount: number; is_active: boolean }> | null;
   };
 
@@ -234,6 +237,7 @@ export async function listAdminBooks(statusFilter?: string, search?: string): Pr
       universe_id: row.universe_id,
       series_id: firstSeries?.series_id ?? null,
       series_sequence: firstSeries ? Number(firstSeries.sequence_number) : null,
+      genreIds: (row.book_genres ?? []).map((bg) => bg.genre_id).filter(Boolean),
       primaryAuthorId: primaryAuthor?.author_id ?? null,
       seo_title: row.seo_title,
       seo_description: row.seo_description,
@@ -371,6 +375,26 @@ export async function listPendingAuthorRequests(): Promise<PendingAuthorRequestR
       applicant_email: row.profiles?.email ?? "—",
       requested_at: String(row.social_links?.requested_at ?? row.created_at),
     }));
+}
+
+export async function listAdminGenres(): Promise<Array<{ id: string; name: string; slug: string }>> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) {
+    return [
+      { id: "g1", name: "Fantasy", slug: "fantasy" },
+      { id: "g2", name: "Zodiac Fiction", slug: "zodiac-fiction" },
+      { id: "g3", name: "Science-Fiction", slug: "science-fiction" },
+    ];
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("genres")
+    .select("id, name, slug")
+    .order("display_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  return (data ?? []) as Array<{ id: string; name: string; slug: string }>;
 }
 
 export async function listAdminAuthors() {

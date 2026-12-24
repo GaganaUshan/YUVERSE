@@ -5,6 +5,7 @@ import {
   listAdminAuthors,
   listAdminBookFiles,
   listAdminBooks,
+  listAdminGenres,
   listAdminSeries,
   listAdminUniverses,
 } from "@/services/cms/queries";
@@ -15,11 +16,12 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminBooksPage() {
-  const [books, authors, universes, seriesList, bookFiles, accessCodes] = await Promise.all([
+  const [books, authors, universes, seriesList, genres, bookFiles, accessCodes] = await Promise.all([
     listAdminBooks(),
     listAdminAuthors(),
     listAdminUniverses(),
     listAdminSeries(),
+    listAdminGenres(),
     listAdminBookFiles(),
     listAdminAccessCodes(),
   ]);
@@ -29,13 +31,14 @@ export default async function AdminBooksPage() {
       <AdminPageHeader
         eyebrow="Publishing CMS"
         title="Books, Files & Access Codes"
-        subtitle="Create or edit publications, upload Full PDF/EPUB and preview files, manage free access codes, and control publishing status."
+        subtitle="Create or edit publications, tag genres, upload Full PDF/EPUB and preview files, manage free access codes, and control publishing status."
       />
       <BookAdminClient
         books={books}
         authors={authors.map((a) => ({ id: a.id, label: a.pen_name }))}
         universes={universes.map((u) => ({ id: u.id, label: u.name }))}
         seriesList={seriesList.map((s) => ({ id: s.id, label: s.name }))}
+        genres={genres}
         bookFiles={bookFiles}
         accessCodes={accessCodes}
       />
