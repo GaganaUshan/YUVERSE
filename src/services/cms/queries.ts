@@ -607,6 +607,31 @@ export async function listAdminUsersWithRoles() {
   }));
 }
 
+export interface AdminContactMessageRow {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  category: "general" | "submission" | "support" | "rights";
+  message: string;
+  status: "new" | "read" | "replied" | "archived";
+  created_at: string;
+}
+
+export async function listAdminContactMessages(): Promise<AdminContactMessageRow[]> {
+  const { isConfigured } = getSupabasePublicEnv();
+  if (!isConfigured) return [];
+
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from("contact_messages")
+    .select("id, name, email, subject, category, message, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(150);
+
+  return (data ?? []) as AdminContactMessageRow[];
+}
+
 export async function listAdminAuditLogs(entityType?: string) {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) return [];

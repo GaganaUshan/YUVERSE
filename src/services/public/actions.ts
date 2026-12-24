@@ -1,7 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { contactFormSchema, newsletterSchema } from "@/lib/validation/public";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
@@ -37,7 +38,7 @@ export async function subscribeNewsletterAction(
     };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { error } = await supabase
     .from("newsletter_subscribers")
     .upsert({ email: parsed.data.email.toLowerCase(), status: "subscribed" }, { onConflict: "email" });
@@ -84,7 +85,7 @@ export async function submitContactAction(
     };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { error } = await supabase.from("contact_messages").insert({
     name: parsed.data.name,
     email: parsed.data.email,
@@ -97,6 +98,7 @@ export async function submitContactAction(
     return { success: false, message: "Unable to send your message right now." };
   }
 
+  revalidatePath("/admin/inbox");
   return {
     success: true,
     message: "Thank you for contacting Yuverse. Our editorial team will respond shortly.",

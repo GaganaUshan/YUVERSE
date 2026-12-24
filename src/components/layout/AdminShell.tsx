@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   Layers,
+  Mail,
   Menu,
   MessageSquare,
   Receipt,
@@ -87,6 +88,12 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         href: "/admin/reviews",
         label: "Reviews",
         icon: <MessageSquare size={17} />,
+        roles: ["super_admin", "publishing_admin"],
+      },
+      {
+        href: "/admin/inbox",
+        label: "Editorial Inbox",
+        icon: <Mail size={17} />,
         roles: ["super_admin", "publishing_admin"],
       },
       {

@@ -1427,3 +1427,57 @@ export async function reviewAuthorRequestAction(formData: FormData): Promise<Act
         : `Declined author request for "${authorRow.pen_name}".`,
   };
 }
+
+export async function updateContactMessageStatusAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("reviews:moderate");
+
+  const messageId = String(formData.get("messageId") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const allowed = ["new", "read", "replied", "archived"] as const;
+  if (!messageId || !allowed.includes(status as (typeof allowed)[number])) {
+    return { success: false, message: "Invalid message status." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("contact_messages")
+    .update({ status })
+    .eq("id", messageId);
+
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: `contact_message.${status}`,
+    entityType: "contact_messages",
+    entityId: messageId,
+  });
+
+  revalidatePath("/admin/inbox");
+  return { success: true, message: `Message marked as ${status}.` };
+}
+
+export async function deleteContactMessageAction(formData: FormData): Promise<ActionResult> {
+  if (!getSupabasePublicEnv().isConfigured) return unconfiguredResult();
+  const actor = await assertServerPermission("reviews:moderate");
+
+  const messageId = String(formData.get("messageId") ?? "");
+  if (!messageId) return { success: false, message: "Missing message ID." };
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("contact_messages").delete().eq("id", messageId);
+  if (error) return { success: false, message: error.message };
+
+  await recordAuditLog({
+    actorId: actor.id,
+    actorRole: actor.roles[0],
+    action: "contact_message.deleted",
+    entityType: "contact_messages",
+    entityId: messageId,
+  });
+
+  revalidatePath("/admin/inbox");
+  return { success: true, message: "Message deleted from inbox." };
+}
