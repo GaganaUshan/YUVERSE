@@ -483,6 +483,8 @@ export async function upsertAuthorAction(
   });
 
   revalidatePath("/admin/authors");
+  revalidatePath("/authors");
+  revalidatePath("/");
   return { success: true, message: "Author profile saved." };
 }
 

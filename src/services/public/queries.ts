@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import type { CharacterRole, CurrencyCode } from "@/types/domain";
 
@@ -579,22 +580,44 @@ export async function getPublicAuthors(): Promise<PublicAuthor[]> {
   const { data } = await supabase
     .from("authors")
     .select(
-      "id, pen_name, slug, short_bio, full_bio, portrait_url, country, website_url, is_featured, is_verified, profiles(avatar_url)",
+      "id, profile_id, pen_name, slug, short_bio, full_bio, portrait_url, country, website_url, is_featured, is_verified",
     )
     .eq("status", "active")
     .is("deleted_at", null)
     .order("is_featured", { ascending: false })
     .order("pen_name", { ascending: true });
 
-  type RawAuthor = PublicAuthor & { profiles: { avatar_url: string | null } | null };
+  type RawAuthor = PublicAuthor & { profile_id: string | null };
+  const rows = (data ?? []) as unknown as RawAuthor[];
 
-  return ((data ?? []) as unknown as RawAuthor[]).map((row) => ({
+  // Safely fall back to profiles.avatar_url server-side for authors without a separate portrait_url
+  const missingProfileIds = rows
+    .filter((r) => !r.portrait_url && r.profile_id)
+    .map((r) => r.profile_id as string);
+
+  const avatarMap = new Map<string, string>();
+  if (missingProfileIds.length > 0) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data: profs } = await admin
+        .from("profiles")
+        .select("id, avatar_url")
+        .in("id", missingProfileIds);
+      for (const p of profs ?? []) {
+        if (p.avatar_url) avatarMap.set(p.id as string, p.avatar_url as string);
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  return rows.map((row) => ({
     id: row.id,
     pen_name: row.pen_name,
     slug: row.slug,
     short_bio: row.short_bio,
     full_bio: row.full_bio,
-    portrait_url: row.portrait_url ?? row.profiles?.avatar_url ?? null,
+    portrait_url: row.portrait_url ?? (row.profile_id ? avatarMap.get(row.profile_id) ?? null : null),
     country: row.country,
     website_url: row.website_url,
     is_featured: row.is_featured,

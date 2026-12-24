@@ -196,6 +196,8 @@ export async function updateAuthorProfileAction(
   }
 
   revalidatePath("/author/profile");
+  revalidatePath("/authors");
+  revalidatePath("/");
   return { success: true, message: "Author profile updated." };
 }
 
